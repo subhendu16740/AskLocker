@@ -17,6 +17,8 @@ business and SPECIMEN papers, so all of it can be shared publicly.
 | [`business/shorts/`](business/shorts/) | One business feature each, 9:16, with music and without | Reels, Shorts, Status, LinkedIn | Yes |
 | [`business/posters/`](business/posters/) | One business feature each, 1:1 and 16:9 | Instagram, WhatsApp, LinkedIn | Yes |
 | [`business/sectors/`](business/sectors/) | **One folder per profession**: lawyers, chartered accountants, clinics, real estate, insurance advisors, transport. Each has a 9:16 short, two posters and a pamphlet (an A4 PDF to print, a PNG to send) | Visiting or messaging that profession; their WhatsApp and LinkedIn groups | Yes |
+| [`family/everyday/`](family/everyday/) | **Everyday moments**, one folder each: a train ticket, a school fee, Maa's PAN, a warranty, an electricity bill, a blood test, a passport, tax time. A 9:16 short (about 20 s, with and without music) and two posters each | Reels, Shorts, Status; Instagram and WhatsApp posts | Yes |
+| [`business/everyday/`](business/everyday/) | **Everyday moments** for a shop or office: a supplier's quote, a GSTIN, bank details, the lease, staff, an unpaid invoice, the Udyam number. A short and two posters each | Reels, Status, LinkedIn, business WhatsApp groups | Yes |
 | [`languages/family/`](languages/family/), [`languages/business/`](languages/business/) | The family and business films in nine Indian languages, 16:9 | YouTube with titles in the language, regional groups | Business: yes. Family: after Gmail is verified |
 | [`why-asklocker/`](why-asklocker/) | Why we built AskLocker: the founder's story, a family vault, a business vault, 16:9 and 9:16, with covers | Launch day, LinkedIn, the pinned posts | Yes |
 | [`on-hold/`](on-hold/) | The launch set (`launch/`, after end-to-end encryption ships) and the privacy film (`privacy/`, held by the encryption brief) | Nothing yet | **No** |
@@ -38,6 +40,10 @@ captions and where to post.
 
 ★ Reminders need Family Plus; on Free, one reminder 30 days before.
 
+The questions of an ordinary week (a train ticket, a school fee, Maa's PAN, a
+warranty, a bill, a blood test, a passport, tax time) are in
+[`family/everyday/`](family/everyday/), one short and two posters each.
+
 ## For business
 
 | | | |
@@ -47,6 +53,10 @@ captions and where to post.
 | <img src="business/posters/asklocker-business-access-1080x1080.png" width="260" alt="Your records, sent and stored encrypted."><br>**Access and control**<br>[Short](./business/shorts/asklocker-business-access-9x16.mp4) · [no music](./business/shorts/asklocker-business-access-9x16-sfx-only.mp4) · [1:1](./business/posters/asklocker-business-access-1080x1080.png) · [16:9](./business/posters/asklocker-business-access-1920x1080.png) | <img src="business/posters/asklocker-business-sheets-1080x1080.png" width="260" alt="Ask your Excel sheets in plain words."><br>**Spreadsheets**<br>[Short](./business/shorts/asklocker-business-sheets-9x16.mp4) · [no music](./business/shorts/asklocker-business-sheets-9x16-sfx-only.mp4) · [1:1](./business/posters/asklocker-business-sheets-1080x1080.png) · [16:9](./business/posters/asklocker-business-sheets-1920x1080.png) |  |
 
 ★ Reminders need a paid plan (Plus and up).
+
+The questions of a shop's ordinary week (a quote, a GSTIN, bank details, the
+lease, staff, an unpaid invoice, the Udyam number) are in
+[`business/everyday/`](business/everyday/), one short and two posters each.
 
 ## Before posting
 
