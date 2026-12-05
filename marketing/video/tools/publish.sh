@@ -8,6 +8,8 @@
 #   marketing/<family|business>/posters/  asklocker-<family|business>-<feature>-<size>.png
 #   marketing/business/sectors/<sector>/  one profession's short, posters and pamphlet
 #                                         (tools/sectors.sh)
+#   marketing/<family|business>/everyday/<key>/  one everyday moment's short and posters
+#                                         (tools/everyday.sh)
 #   marketing/nri/films/                  asklocker-nri-<16x9|9x16>[-short].mp4 (the family film told from abroad)
 #   marketing/languages/<family|business>/  asklocker-<film>-16x9-<language>.mp4
 #                                         (tools/languages.sh; only added to, never emptied,
@@ -29,14 +31,50 @@
 #                                         at launch, else today's)
 # A business feature's key starts biz- in src/features.js; its files drop it.
 # A sector's starts sector-; its files go to business/sectors/ under its name.
+# An everyday moment's starts everyday-; its files go to <family|business>/
+# everyday/ under its name, by its theme in src/everyday.js.
 # The films go with music only (tools/mux.sh also writes -sfx-only ones);
 # the shorts and reels go both ways, for posting with a platform's own music.
 # Each folder is replaced whole, so it holds exactly what out/ has now
 # (languages/ only added to, and each folder's README kept).
-# usage: tools/publish.sh
+# usage: tools/publish.sh             everything
+#        tools/publish.sh everyday    the everyday moments alone (on a machine
+#                                     whose out/ holds only those)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 DEST=..
+
+# One folder per everyday moment (tools/everyday.sh): its short both ways and
+# its posters, under family/ or business/ by its theme. The folders are
+# replaced whole, each everyday/ README kept.
+everyday() {
+  local themes
+  themes=$(node -e "import('./src/everyday.js').then((m) => { for (const [k, e] of Object.entries(m.EVERYDAY)) console.log(k, e.theme); })")
+  for a in family business; do
+    mkdir -p "$DEST/$a/everyday"
+    find "$DEST/$a/everyday" -mindepth 1 -maxdepth 1 -type d -exec rm -rf {} +
+  done
+  local key theme d f p size
+  while read -r key theme; do
+    f="out/asklocker-feature-everyday-$key-9x16.mp4"
+    [ -e "$f" ] || continue
+    d="$DEST/$theme/everyday/$key"
+    mkdir -p "$d"
+    cp "$f" "$d/asklocker-$key-9x16.mp4"
+    [ -e "${f%.mp4}-sfx-only.mp4" ] && cp "${f%.mp4}-sfx-only.mp4" "$d/asklocker-$key-9x16-sfx-only.mp4"
+    for size in 1080x1080 1920x1080; do
+      p="out/posters/asklocker-everyday-$key-$size.png"
+      [ -e "$p" ] && cp "$p" "$d/asklocker-$key-$size.png"
+    done
+  done <<< "$themes"
+  for a in family business; do
+    echo "$a/everyday: $(find "$DEST/$a/everyday" -type f ! -name README.md | wc -l) files, $(du -sh "$DEST/$a/everyday" | cut -f1)"
+  done
+}
+if [ "${1:-}" = everyday ]; then
+  everyday
+  exit 0
+fi
 HOLD=$DEST/on-hold
 L=$HOLD/launch
 PV=$HOLD/privacy
@@ -74,13 +112,13 @@ done
 for f in out/asklocker-feature-*-9x16*.mp4; do
   [ -e "$f" ] || continue
   launched "$f" && continue
-  [[ $f == *-feature-sector-* ]] && continue # a profession's short: sectors below
+  [[ $f == *-feature-sector-* || $f == *-feature-everyday-* ]] && continue # a profession's or an everyday moment's: below
   read -r a name <<< "$(audience "${f#out/asklocker-feature-}")"
   cp "$f" "$DEST/$a/shorts/asklocker-$a-$name"
 done
 for f in out/posters/asklocker-*.png; do
   [ -e "$f" ] || continue
-  [[ $f == */asklocker-privacy-* || $f == */asklocker-locked-* || $f == */asklocker-why-* || $f == */asklocker-sector-* ]] && continue
+  [[ $f == */asklocker-privacy-* || $f == */asklocker-locked-* || $f == */asklocker-why-* || $f == */asklocker-sector-* || $f == */asklocker-everyday-* ]] && continue
   launched "$f" && continue
   read -r a name <<< "$(audience "${f#out/posters/asklocker-}")"
   cp "$f" "$DEST/$a/posters/asklocker-$a-$name"
@@ -135,6 +173,8 @@ for f in out/asklocker-feature-sector-*-9x16.mp4; do
     [ -e "$p" ] && cp "$p" "$d/"
   done
 done
+
+everyday
 
 # The why films (tools/why.sh), by name: they can be posted today.
 for story in founder:we-built-asklocker family:a-family-vault business:a-business-vault; do

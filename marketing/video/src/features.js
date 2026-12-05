@@ -16,16 +16,17 @@
 import {
   gsap, PORTRAIT, W, H, $, $$, build, askArea, inputOverflow, at, scrollTo, layoutChat, place, initialState,
   setLayout, tl, cue, IR, showCallout, showWhy, showHow, hide, fadeIn, swap, nextZ, nav, chrome, tap, type,
-  vibrate, phoneIn, notify, bubblePop, sub, drawer, finish,
+  vibrate, phoneIn, phoneTo, notify, bubblePop, sub, drawer, finish,
 } from './engine.js';
 import { icon, logoMark, phoneShell, lockScreen, pushNotif, cameraScreen, whyHow, brand } from './parts.js';
 import * as FAM from './family-screens.js';
 import * as BUS from './business-screens.js';
 import {
   documentScreen, vaultsScreen, appLockScreen, sheetTagScreen, sheetAskScreen, DOCS, SHEET_Q, SALES, CALLOUTS, NAVY, TEAL,
-  sectorCallout,
+  sectorCallout, everydayCallout,
 } from './feature-screens.js';
 import { SECTORS } from './sectors.js';
+import { EVERYDAY } from './everyday.js';
 import { VOICE_LINES, voiceSubtitles } from './voice-lines.js';
 import { VOICES } from './voices.js';
 import { askSetup, askTurn, fitScroll, pulse, glow, snapPhoto, saveAndView, shareSetup, sharePlay } from './kit.js';
@@ -723,6 +724,59 @@ for (const [key, S] of Object.entries(SECTORS)) {
   };
 }
 
+// ─── Everyday moments (src/everyday.js): everyday-<key> ─────────────────
+// Ask, with a question a family or a business asks in an ordinary week, three
+// more of the same kind beside the phone, and its own end card. Today's
+// claims only: never rendered with --launch.
+for (const [key, E] of Object.entries(EVERYDAY)) {
+  const biz = E.theme === 'business';
+  FEATURES[`everyday-${key}`] = {
+    theme: E.theme, kicker: E.kicker, icon: E.icon, endLine: E.end,
+    why: E.why, how: E.how, head: E.head, line: E.line,
+    time: biz ? '10:14' : '9:41', first: 'scr-ask',
+    screens: () => (biz ? BUS : FAM).askScreen({ q: E.q, a: E.a, src: E.src, vault: E.vault }),
+    coY: 600,
+    calloutHtml: () => everydayCallout(E.also, E.theme),
+    setup: () => askSetup('ask', 'scr-ask', E.q),
+    play(t, c) {
+      const ans = askTurn('ask', t, c);
+      // A poster's still is taken with the answer and the callout beside it.
+      if (!PORTRAIT) return { how: t, callout: ans + 0.8, hero: ans + 2.6, end: ans + 5.0 };
+      // A short is watched on a phone, where the phone in it is too small to
+      // read: once the answer lands, push in on the question and the answer,
+      // hold while it is read, then back out for the callout.
+      const z = zoomOnChat('#ask-q1', '#ask-a1', ans + 0.3, 3.3);
+      return { how: t, callout: z + 0.1, hero: ans + 1.6, end: z + 3.2 };
+    },
+  };
+}
+
+/** Pushes in on a question and its answer, holds, and goes back: returns when it is back. */
+function zoomOnChat(qSel, aSel, t, hold) {
+  const stage = $('#stage').getBoundingClientRect();
+  const k = W / stage.width;
+  const box = (sel) => {
+    const r = $(sel).getBoundingClientRect();
+    return { l: (r.left - stage.left) * k, t: (r.top - stage.top) * k, r: (r.right - stage.left) * k, b: (r.bottom - stage.top) * k };
+  };
+  const q = box(qSel);
+  const a = box(aSel);
+  const ph = box('#phone');
+  const [x0, y0, s0] = PHONE;
+  const focus = { l: Math.min(q.l, a.l), t: q.t, r: Math.max(q.r, a.r), b: a.b };
+  // As large as the width allows, less a margin, and never taller than the frame.
+  const z = Math.min((W - 96) / (focus.r - focus.l), (H - 520) / (focus.b - focus.t));
+  const dx = (focus.l + focus.r) / 2 - (ph.l + ph.r) / 2;
+  const dy = (focus.t + focus.b) / 2 - (ph.t + ph.b) / 2;
+  const s = s0 * z;
+  tl.to('#t-f .wh-how', { autoAlpha: 0, y: -20, duration: 0.3, ease: 'power2.in' }, t - 0.1);
+  phoneTo(t, [W / 2 - dx * z, H / 2 - dy * z, s], 0.85);
+  const back = t + 0.85 + hold;
+  phoneTo(back, [x0, y0, s0], 0.8);
+  cue(back, 'whoosh-soft');
+  return back + 0.8;
+}
+
 // ─── The launch set (?claims=launch, src/claims.js) ─────────────────────
 // What changes once end-to-end encryption ships, in the encryption brief's
 // words. Every short also ends on END_LINE; the callouts change in
@@ -790,6 +844,7 @@ const NAME = new URLSearchParams(location.search).get('feature') || 'ask';
 const F = FEATURES[NAME];
 if (!F) throw new Error(`No feature "${NAME}": one of ${Object.keys(FEATURES).join(', ')}`);
 if (LAUNCH && NAME.startsWith('sector-')) throw new Error("The professions' shorts say today's claims: render them without --launch");
+if (LAUNCH && NAME.startsWith('everyday-')) throw new Error("The everyday shorts say today's claims: render them without --launch");
 const BIZ = F.theme === 'business';
 
 // *stars* mark a poster headline's emphasis, as rich() does a why's.
@@ -808,7 +863,7 @@ function posterText() {
 function shortText() {
   const end = BIZ
     ? brand('endcard', F.endLine ?? END_LINE.business ?? BUS.BIZ.tagline, { badge: F.badge || 'For business', cta: BUS.BIZ.cta, ctaNote: 'Free to start', url: 'asklocker.com', end: true })
-    : brand('endcard', END_LINE.family, { cta: STORY.cta, ctaNote: 'Free to start', url: 'asklocker.com', end: true });
+    : brand('endcard', F.endLine ?? END_LINE.family, { cta: STORY.cta, ctaNote: 'Free to start', url: 'asklocker.com', end: true });
   // No paragraph under the how: the callout takes its place.
   return `${whyHow('t-f', F.kicker, F.icon, F.why, F.how, '', { plus: F.plus || '' })}${end}`;
 }

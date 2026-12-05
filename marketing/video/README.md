@@ -158,6 +158,7 @@ one a week for a month. See [The privacy film](#the-privacy-film).
 Rendered files go to `out/`, which is not committed; `tools/publish.sh` copies
 the finished films, shorts and posters into `marketing/family/` and
 `marketing/business/`, each profession's set into `marketing/business/sectors/`,
+each everyday moment into `marketing/<family|business>/everyday/`,
 the NRI film into `marketing/nri/`, the films in India's languages into
 `marketing/languages/`, the why films into `marketing/why-asklocker/`, and the
 privacy film and the launch set into `marketing/on-hold/`, which are (see
@@ -201,6 +202,7 @@ node tools/render.mjs --film features --feature ask --portrait      # one short,
 ./tools/films.sh                      # all twelve film cuts, with sound (or name some: nri-9x16)
 ./tools/privacy.sh                    # the privacy film in both shapes, its four reels, and their covers
 ./tools/sectors.sh                    # each profession's short, posters and pamphlet (src/sectors.js)
+./tools/everyday.sh                   # each everyday moment's short and posters (src/everyday.js)
 ./tools/publish.sh                    # out/ -> every folder in marketing/ (the map: marketing/README.md)
 ```
 
@@ -738,6 +740,42 @@ never patients' records. The set is never rendered with `--launch`.
 To add a profession, add an entry to `SECTORS` (a Feather icon from
 `tools/build-icons.mjs`'s list), then `./tools/sectors.sh <key>` and
 `./tools/publish.sh`.
+
+## Everyday moments
+
+The questions a family or a business asks in an ordinary week, beyond the
+insurance policy and the supplier's bill the other shorts are built on (the
+owner's ask, 5 December 2026). For a family: a train ticket's coach and
+berth, a school fee, Maa's PAN, a fridge's warranty, an electricity consumer
+number, Papa's blood test, a passport's expiry, home loan interest at tax
+time. For Arora Electric: a supplier's quote, a customer's GSTIN, the bank
+details, the shop lease, a staff member's salary, an invoice still unpaid,
+the Udyam number.
+
+Each is an Ask short (`?film=features&feature=everyday-<key>`, in
+`src/features.js`): the question typed, its answer with the document it
+came from, then three more questions of the same kind beside the phone, and
+an end card with its own line. In the short, once the answer lands, the
+phone pushes in on the question and the answer and holds there for three
+seconds (`zoomOnChat()`), since the phone in a 9:16 frame is too small to
+read on a phone; the posters show the whole phone. About 20 seconds each.
+
+`src/everyday.js` holds every word. Every claim is one AskLocker makes on
+Free, so there is no ★; every answer comes from one document, never a sum
+across the vault; nothing is said about who can open what. Every person,
+number and firm is made up, and the GSTIN carries a valid check character.
+Never rendered with `--launch`.
+
+```bash
+./tools/everyday.sh                   # all fifteen: short with and without music, two posters each
+./tools/everyday.sh train gstin       # some of them
+./tools/publish.sh everyday           # -> marketing/<family|business>/everyday/<key>/ alone
+```
+
+`tools/publish.sh everyday` touches only the everyday folders, for a machine
+whose `out/` holds nothing else (a plain `tools/publish.sh` replaces every
+folder with what `out/` has). Each folder's README has the captions, when
+to post and a message to send; they were written from `src/everyday.js`.
 
 ## In India's languages
 

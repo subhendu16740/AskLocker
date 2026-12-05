@@ -268,6 +268,14 @@ export function sectorCallout({ icon: ic, label: l, items }) {
     ${items.map(([text, i]) => tick(text.replace('★', '<span style="color:#B7791F">★</span>'), i)).join('')}</div>`;
 }
 
+/** An everyday short's callout (src/everyday.js): three more questions of the same kind. */
+export function everydayCallout({ icon: ic, label: l, items }, theme) {
+  const c = theme === 'business' ? TEAL : NAVY;
+  return `<div class="callout" id="co-f" style="width:420px">${label(ic, l)}
+    ${items.map((q) => check(`“${q}”`, 'message-circle', c)).join('')}
+    <div class="co-quiet">Answered from your own papers, with the document it came from.</div></div>`;
+}
+
 export const CALLOUTS = {
   ask: () => `<div class="callout" id="co-f" style="width:360px">${label('file-text', 'Where the answer came from')}
     <div class="co-row"><span class="co-k">Document</span><span class="co-v sm">${STORY.scanFile}</span></div>

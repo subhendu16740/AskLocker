@@ -26,6 +26,8 @@ const NEEDED = [
   // The launch set (end-to-end encryption): the Recovery Key, a new phone,
   // the locks, what AskLocker can and cannot see
   'rotate-ccw', 'unlock', 'printer', 'x-circle', 'hash', 'life-buoy', 'save', 'file', 'package',
+  // The everyday shorts (src/everyday.js): passports and travel
+  'globe',
 ];
 const missing = NEEDED.filter(n => !icons[n]);
 if (missing.length) throw new Error(`Unknown Feather icons: ${missing.join(', ')}`);

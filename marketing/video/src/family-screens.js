@@ -341,8 +341,9 @@ function askEmpty(id, ic, title, sub) {
 /** The question typed on Ask (src/family.js types it). */
 export const ASK_Q = "What is Papa's health insurance policy number?";
 
-export function askScreen() {
-  const turns = [{
+export function askScreen(turn = null) {
+  // Another question and answer (src/everyday.js), or the film's own.
+  const turns = [turn ? { loading: 'Searching documents...', ...turn } : {
     q: t(ASK_Q), loading: 'Searching documents...',
     a: t(`Papa's health insurance policy number is <mark class="hl" id="ask-hl">${STORY.policyNo}</mark>, with ${STORY.insurer}. It's valid till 14 March 2027, with a sum insured of ₹10,00,000.`),
     src: STORY.scanFile, vault: STORY.familyName,
