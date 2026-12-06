@@ -9,6 +9,7 @@ import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Modal, Pre
 import { Feather } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardSafe } from '../../../components/keyboard-safe';
 import { useAuth } from '../../../lib/auth';
 import { useFamily } from '../../../lib/family-context';
 import { useFamilyOnly } from '../../../lib/family-only';
@@ -140,6 +141,7 @@ export default function EditEmergencyCardScreen() {
         subtitle={person?.name}
         fallback={`/emergency/${id}`}
       />
+      <KeyboardSafe>
       <ScrollView contentContainerStyle={screenStyles.body} keyboardShouldPersistTaps="handled">
         {loading ? (
           <View style={styles.center}><ActivityIndicator color={color.primary} /></View>
@@ -237,6 +239,7 @@ export default function EditEmergencyCardScreen() {
           </>
         )}
       </ScrollView>
+      </KeyboardSafe>
 
       <Modal visible={confirmDelete} transparent animationType="fade" onRequestClose={() => setConfirmDelete(false)}>
         <Pressable style={styles.overlay} onPress={() => !saving && setConfirmDelete(false)}>

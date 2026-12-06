@@ -16,6 +16,7 @@ import { useCallback, useState } from 'react';
 import { ScrollView, View, Text, ActivityIndicator, StyleSheet } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardSafe } from '../../components/keyboard-safe';
 import { useAuth } from '../../lib/auth';
 import { forgetAccount } from '../../lib/storage';
 import { forgetKeysOnThisDevice } from '../../lib/vault-keys';
@@ -112,6 +113,7 @@ export default function DeleteAccountScreen() {
   return (
     <SafeAreaView style={screenStyles.safe} edges={['top']}>
       <ScreenHeader title="Delete account" fallback="/settings/security" />
+      <KeyboardSafe>
       <ScrollView contentContainerStyle={screenStyles.body} keyboardShouldPersistTaps="handled">
         {plan === null ? (
           <View style={styles.center}>
@@ -238,6 +240,7 @@ export default function DeleteAccountScreen() {
           </>
         )}
       </ScrollView>
+      </KeyboardSafe>
     </SafeAreaView>
   );
 }

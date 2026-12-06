@@ -246,9 +246,26 @@ export default function SearchScreen() {
   const repairIndex = useCallback(async (familyId: string) => {
     if (indexFixStarted.current) return;
     indexFixStarted.current = true;
+    // A request that never reached the server (a phone between networks, the
+    // app put away for a moment) is tried again; if the connection stays
+    // down, it stops quietly, since every question carries the rebuild on
+    // from the server's side as well.
+    const unreachable = (message: string) =>
+      /Failed to send a request|Network request failed|Failed to fetch|network/i.test(message);
+    let misses = 0;
     try {
       for (let pass = 0; pass < 200; pass++) {
-        const result = await indexStatus(familyId, false);
+        let result: IndexStatus;
+        try {
+          result = await indexStatus(familyId, false);
+        } catch (err) {
+          const message = (err as { message?: string })?.message ?? String(err);
+          if (!unreachable(message) || ++misses > 3) throw err;
+          await new Promise((resolve) => setTimeout(resolve, 2000 * misses));
+          pass--;
+          continue;
+        }
+        misses = 0;
         setIndexFix(result);
         if (result.error || result.done || result.processed === 0) break;
       }
@@ -256,6 +273,10 @@ export default function SearchScreen() {
       // A non-admin gets a 403 and should see nothing; anything else is worth
       // showing, because a silent failure here is what kept the index stale.
       const message = (err as { message?: string })?.message ?? String(err);
+      if (unreachable(message)) {
+        setIndexFix(null);
+        return;
+      }
       setIndexFix(/403|admin/i.test(message) ? null : {
         up_to_date: false, done: false, processed: 0,
         done_count: 0, total_count: 0, model: '', error: message.slice(0, 120),
@@ -493,8 +514,8 @@ export default function SearchScreen() {
         setQuery('');
         setVoice('idle');
         const notice =
-          code === 'not-allowed' ? t('mic_denied')
-          : code === 'unsupported' ? t('no_voice_support')
+          code === 'not-allowed' ? t(Platform.OS === 'web' ? 'mic_denied' : 'mic_denied_app')
+          : code === 'unsupported' ? t(Platform.OS === 'web' ? 'no_voice_support' : 'no_voice_app')
           : t('not_heard');
         setVoiceNotice(notice);
         speak(notice, voiceLanguage);
@@ -538,7 +559,7 @@ export default function SearchScreen() {
   };
 
   const voicePlaceholder = () => {
-    if (!voiceSupported) return t('no_voice_support');
+    if (!voiceSupported) return t(Platform.OS === 'web' ? 'no_voice_support' : 'no_voice_app');
     if (voiceNotice) return voiceNotice;
     if (noVoiceLeft) return t('type_to_ask');
     switch (voiceState) {
@@ -548,6 +569,11 @@ export default function SearchScreen() {
       default: return t('tap_to_ask');
     }
   };
+
+  // A notice, or why voice can't be used, is shown above the box; the
+  // short states (listening, thinking) stay in it.
+  const voiceLine = voiceMode && (voiceNotice || !voiceSupported || noVoiceLeft)
+    ? voicePlaceholder() : null;
 
   // Voice mode shows the mic in the right-hand slot, unless the person has
   // typed something — then it's a question to send, as before.
@@ -560,7 +586,9 @@ export default function SearchScreen() {
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        // Android draws behind the keyboard (edge-to-edge), so it needs the
+        // padding too, or the question box sits under the keyboard.
+        behavior={Platform.OS === 'web' ? undefined : 'padding'}
         keyboardVerticalOffset={0}
       >
         {/* Back leaves Ask, as on every screen but Home. At the right: + starts
@@ -892,6 +920,13 @@ export default function SearchScreen() {
 
         {/* Input Bar */}
         <View style={styles.inputBar}>
+          {/* A notice is a sentence: it goes above the box, where it fits.
+              In the box's one line it was cut off on a phone. */}
+          {voiceLine && (
+            <Text style={styles.voiceLine} numberOfLines={3} accessibilityLiveRegion="polite">
+              {voiceLine}
+            </Text>
+          )}
           <View style={styles.inputBox}>
             <Feather
               name={voiceMode && !noVoiceLeft ? 'mic' : 'message-circle'}
@@ -903,8 +938,8 @@ export default function SearchScreen() {
               value={query}
               onChangeText={setQuery}
               onSubmitEditing={() => handleAsk(query)}
-              placeholder={voiceMode ? voicePlaceholder() : 'Ask about your documents...'}
-              placeholderTextColor={voiceNotice ? '#B45309' : '#9CA3AF'}
+              placeholder={voiceMode && !voiceLine ? voicePlaceholder() : 'Ask about your documents...'}
+              placeholderTextColor="#9CA3AF"
               returnKeyType="send"
               maxLength={QUESTION_INPUT_MAX}
               style={[styles.input, voiceMode && styles.inputLarge]}
@@ -1157,6 +1192,13 @@ const styles = StyleSheet.create({
     outlineStyle: 'none',
   } as any,
   inputLarge: { fontSize: 17 },
+  voiceLine: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: '#B45309',
+    marginBottom: space.sm,
+    paddingHorizontal: space.xs,
+  },
   sendBtn: {},
   sendBtnDisabled: { opacity: 0.5 },
   // ─── Voice ────────────────────────────────────────────

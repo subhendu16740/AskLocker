@@ -10,6 +10,7 @@ import { useCallback, useState } from 'react';
 import { ScrollView, View, Text, ActivityIndicator, StyleSheet } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardSafe } from '../components/keyboard-safe';
 import { useFamily } from '../lib/family-context';
 import {
   previewBusinessDeletion, deleteBusiness, previewFamilyDeletion, deleteFamilyVault, AccountDeletionError,
@@ -122,6 +123,7 @@ export default function DeleteVaultScreen() {
   return (
     <SafeAreaView style={screenStyles.safe} edges={['top']}>
       <ScreenHeader title={title} fallback="/settings/vaults" />
+      <KeyboardSafe>
       <ScrollView contentContainerStyle={screenStyles.body} keyboardShouldPersistTaps="handled">
         {plan === null && !problem ? (
           <View style={styles.center}>
@@ -184,6 +186,7 @@ export default function DeleteVaultScreen() {
           </>
         )}
       </ScrollView>
+      </KeyboardSafe>
     </SafeAreaView>
   );
 }

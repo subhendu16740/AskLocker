@@ -52,7 +52,7 @@ export function GmailLockedImport() {
         userId: user.id,
         fileName: item.fileName,
         fileType: kind,
-        fileBlob: new Blob([bytes.slice()]),
+        fileBody: new Blob([bytes.slice()]),
         fileSizeBytes: bytes.length,
         languages: documentLanguages,
       });

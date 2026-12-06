@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity,
-  StyleSheet, ActivityIndicator,
+  StyleSheet, ActivityIndicator, ScrollView,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardSafe } from '../components/keyboard-safe';
 import { useAuth } from '../lib/auth';
 import { useFamily } from '../lib/family-context';
 import { createNewFamily, fetchPlanLimits } from '../lib/api';
@@ -122,7 +123,11 @@ export default function SetupFamilyScreen() {
           <BackButton fallback="/settings/vaults" />
         </View>
       )}
-      <View style={[styles.container, families.length > 0 && styles.containerBelowBack]}>
+      <KeyboardSafe>
+      <ScrollView
+        contentContainerStyle={[styles.container, families.length > 0 && styles.containerBelowBack]}
+        keyboardShouldPersistTaps="handled"
+      >
 
         {/* Header */}
         <View style={styles.header}>
@@ -171,6 +176,8 @@ export default function SetupFamilyScreen() {
                 onChangeText={setFamilyName}
                 style={styles.input}
                 autoFocus
+                returnKeyType="done"
+                onSubmitEditing={handleCreate}
               />
             </View>
           </View>
@@ -209,7 +216,8 @@ export default function SetupFamilyScreen() {
             )}
           </LinearGradient>
         </TouchableOpacity>
-      </View>
+      </ScrollView>
+      </KeyboardSafe>
     </SafeAreaView>
   );
 }
@@ -219,7 +227,7 @@ const styles = StyleSheet.create({
   // The arrow sits where every other screen has it: the top-left of a 56px bar.
   backRow: { height: size.bar, justifyContent: 'center', paddingLeft: space.xs },
   container: {
-    flex: 1,
+    flexGrow: 1,
     paddingHorizontal: space.lg,
     paddingTop: 40,
     maxWidth: 390,
