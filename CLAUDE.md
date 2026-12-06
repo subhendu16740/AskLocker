@@ -898,9 +898,13 @@ copies, so DEV needs its own secrets and its own `documents` storage bucket.
 - **Google sign-in** is the redirect through Supabase, back to
   `asklocker://` (`makeRedirectUri()`): each project's Authentication › URL
   Configuration must list `asklocker://**`.
-- **Not in the Android app yet**: speech to text (the keyboard shows; answers
-  are still read aloud), fingerprint sign-in, share links, Gmail import,
-  locked vaults, paying. Each is hidden there, never a dead button.
+- **Voice works in the Android app** (6 December 2026): the phone's own
+  recogniser (Google's speech service) through `expo-speech-recognition`
+  3.1.3, its Expo SDK 55 release, with the RECORD_AUDIO permission. Picked
+  files are read with `expo-file-system` (`picked-file.ts`): React Native's
+  `fetch()` of a picked file's uri failed on Android before anything was sent.
+- **Not in the Android app yet**: fingerprint sign-in, share links, Gmail
+  import, locked vaults, paying. Each is hidden there, never a dead button.
 - There is no `ios.bundleIdentifier`; an iOS build needs one.
 
 `/ios` and `/android` are gitignored, so the project uses continuous native
@@ -1065,6 +1069,7 @@ src/lib/on-device-model.ts         /  on-device-model.web.ts
 src/lib/on-device-reader.ts        /  on-device-reader.web.ts
 src/lib/gmail-device.ts            /  gmail-device.web.ts
 src/lib/photo-size.ts              /  photo-size.web.ts
+src/lib/picked-file.ts             /  picked-file.web.ts
 src/app/+html.tsx                     (web only — HTML shell, @font-face; NOT used by the single-page export)
 public/sw.js                          (web only — the service worker that shows notifications)
 src/global.css                        (web only)
@@ -1096,11 +1101,10 @@ Plus 15 `Platform.OS === 'web'` branches across `src/`. The important ones:
   it unconditionally breaks the web build with "window is not defined".
   `src/lib/storage.ts` follows the same pattern.
 - **`src/lib/speech-recognition.web.ts`** is the browser's Web Speech API
-  (Chrome, Safari; not Firefox). The native twin is a stub that reports
-  "unsupported" until the phone's recogniser is wired up with
-  `expo-speech-recognition` and microphone permission strings — that needs
-  an EAS build to verify. Text-to-speech (`expo-speech`) already works on
-  both.
+  (Chrome, Safari; not Firefox). The native twin is the phone's own
+  recogniser through `expo-speech-recognition`, which asks for the
+  microphone the first time the mic is tapped. Text-to-speech
+  (`expo-speech`) works on both.
 
 Since review happens on web, native breakage is the drift that goes unnoticed.
 Be explicit when a change touches a native-only path.

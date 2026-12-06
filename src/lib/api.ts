@@ -1,6 +1,4 @@
-import { Platform } from 'react-native';
 import { supabase } from './supabase';
-import { bytesOf } from './file-bytes';
 import { sellsInApp } from './selling';
 import {
   LOCKED_VAULT_NAME, addSealedPerson, documentDetails, documentFileKeyText, forgetLockedDocument, isLockedVault, isSealedChat,
@@ -915,7 +913,8 @@ export interface UploadDocumentParams {
   userId: string;
   fileName: string;
   fileType: string;
-  fileBlob: Blob;
+  /** A Blob on the web; the file's bytes in the phone app (picked-file.ts). */
+  fileBody: Blob | ArrayBuffer;
   fileSizeBytes: number;
   categoryId?: string;
   belongsToMemberId?: string;
@@ -929,7 +928,7 @@ export interface UploadDocumentParams {
 export async function uploadDocument(params: UploadDocumentParams): Promise<string> {
   const {
     familyId, storageNamespace, userId, fileName,
-    fileType, fileBlob, fileSizeBytes, categoryId, belongsToMemberId, ocrText,
+    fileType, fileBody, fileSizeBytes, categoryId, belongsToMemberId, ocrText,
   } = params;
 
   // Refused before anything is stored. The bucket takes only these types, and
@@ -955,7 +954,7 @@ export async function uploadDocument(params: UploadDocumentParams): Promise<stri
   // A locked vault (071): read, split, given search vectors and sealed here;
   // the server keeps only what it cannot open.
   if (await isLockedVault(familyId)) {
-    const bytes = new Uint8Array(await fileBlob.arrayBuffer());
+    const bytes = new Uint8Array(fileBody instanceof ArrayBuffer ? fileBody : await fileBody.arrayBuffer());
     const text = ocrText ?? (await readOnDevice({ bytes, fileType, name: fileName }, params.languages, params.onLockProgress));
     // Whose it is and what it is filed under go inside the seal (074); the row
     // keeps a built-in category only.
@@ -991,8 +990,8 @@ export async function uploadDocument(params: UploadDocumentParams): Promise<stri
 
   const { error: storageErr } = await supabase.storage
     .from('documents')
-    // The phone app sends bytes: a React Native Blob can arrive empty.
-    .upload(storagePath, Platform.OS === 'web' ? fileBlob : await bytesOf(fileBlob), { contentType: mimeType, upsert: false });
+    // The phone app sends bytes (picked-file.ts): a React Native Blob can arrive empty.
+    .upload(storagePath, fileBody, { contentType: mimeType, upsert: false });
 
   if (storageErr) {
     // The bucket's policy refuses a family at its limit (038), and on Free a

@@ -20,6 +20,7 @@ import {
   extractTextFromImage, isImageFile, ocrLanguageGapOnThisDevice, type OcrProgress,
 } from '../../lib/ocr';
 import { shrinkPhoto } from '../../lib/photo-size';
+import { readPickedFile } from '../../lib/picked-file';
 import { usePreferences } from '../../lib/preferences';
 import { describeOcrLanguages } from '../../lib/ocr-languages';
 import {
@@ -318,9 +319,8 @@ export default function UploadScreen() {
 
     setUploading(true);
     try {
-      // Fetch the file as a blob
-      const response = await fetch(pickedFile.uri);
-      const blob = await response.blob();
+      // The file itself: a Blob on the web, its bytes in the phone app.
+      const body = await readPickedFile(pickedFile.uri);
 
       const docId = await uploadDocument({
         familyId: targetFamily.id,
@@ -328,8 +328,8 @@ export default function UploadScreen() {
         userId: user.id,
         fileName: pickedFile.name,
         fileType: pickedFile.type,
-        fileBlob: blob,
-        fileSizeBytes: pickedFile.size || blob.size,
+        fileBody: body,
+        fileSizeBytes: pickedFile.size || (body instanceof ArrayBuffer ? body.byteLength : body.size),
         categoryId: selectedCategory || undefined,
         // Only someone in this vault's tree: the choice may be from another vault's.
         belongsToMemberId: owners.some((o) => o.id === selectedPerson) ? selectedPerson : undefined,
