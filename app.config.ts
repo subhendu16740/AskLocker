@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { ExpoConfig, ConfigContext } from "expo/config";
 
 /** expo.dev › Projects › asklocker › Project ID, once it exists. */
-const EAS_PROJECT_ID = "";
+const EAS_PROJECT_ID = "4d3eb3a6-7cdb-4e8c-9d93-cad3bc206548";
 
 export default ({ config }: ConfigContext): ExpoConfig => {
   // In Firebase Studio, WEB_HOST is set to the workspace hostname.
