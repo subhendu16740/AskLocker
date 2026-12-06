@@ -27,6 +27,7 @@ import {
 } from './feature-screens.js';
 import { SECTORS } from './sectors.js';
 import { EVERYDAY } from './everyday.js';
+import { FINEPRINT, FINE_LINES } from './fineprint.js';
 import { VOICE_LINES, voiceSubtitles } from './voice-lines.js';
 import { VOICES } from './voices.js';
 import { askSetup, askTurn, fitScroll, pulse, glow, snapPhoto, saveAndView, shareSetup, sharePlay } from './kit.js';
@@ -728,15 +729,15 @@ for (const [key, S] of Object.entries(SECTORS)) {
 // Ask, with a question a family or a business asks in an ordinary week, three
 // more of the same kind beside the phone, and its own end card. Today's
 // claims only: never rendered with --launch.
-for (const [key, E] of Object.entries(EVERYDAY)) {
+function askFeature(E, { hold = 3.3, quiet } = {}) {
   const biz = E.theme === 'business';
-  FEATURES[`everyday-${key}`] = {
+  return {
     theme: E.theme, kicker: E.kicker, icon: E.icon, endLine: E.end,
     why: E.why, how: E.how, head: E.head, line: E.line,
     time: biz ? '10:14' : '9:41', first: 'scr-ask',
     screens: () => (biz ? BUS : FAM).askScreen({ q: E.q, a: E.a, src: E.src, vault: E.vault }),
     coY: 600,
-    calloutHtml: () => everydayCallout(E.also, E.theme),
+    calloutHtml: () => everydayCallout({ icon: E.icon, ...E.also }, E.theme, quiet),
     setup: () => askSetup('ask', 'scr-ask', E.q),
     play(t, c) {
       const ans = askTurn('ask', t, c);
@@ -745,10 +746,48 @@ for (const [key, E] of Object.entries(EVERYDAY)) {
       // A short is watched on a phone, where the phone in it is too small to
       // read: once the answer lands, push in on the question and the answer,
       // hold while it is read, then back out for the callout.
-      const z = zoomOnChat('#ask-q1', '#ask-a1', ans + 0.3, 3.3);
+      const z = zoomOnChat('#ask-q1', '#ask-a1', ans + 0.3, hold);
       return { how: t, callout: z + 0.1, hero: ans + 1.6, end: z + 3.2 };
     },
   };
+}
+for (const [key, E] of Object.entries(EVERYDAY)) FEATURES[`everyday-${key}`] = askFeature(E);
+
+// ─── Fine print (src/fineprint.js): fineprint-<key> ──────────────────────
+// A long document explained in plain words. In the short, a page of it
+// scrolls past first, counting through its pages, and the question comes
+// after; the answer, being longer, is held a little longer.
+for (const [key, E] of Object.entries(FINEPRINT)) {
+  FEATURES[`fineprint-${key}`] = {
+    ...askFeature(E, { hold: 4.0, quiet: 'Answered in plain words, with the document it came from.' }),
+    start: 3.4,
+    overlay: () => paperHtml(E.paper, E.theme),
+    intro: () => paperPlay(E.paper),
+  };
+}
+
+/** The page that scrolls past: a sheet of fine print, with a second behind it. */
+function paperHtml({ title, sub, pages }, theme) {
+  const [c, bg] = theme === 'business' ? ['#B7791F', 'rgba(183,121,31,0.12)'] : ['#D4807B', 'rgba(212,128,123,0.14)'];
+  const text = [...FINE_LINES, ...FINE_LINES, ...FINE_LINES].map((l) => `<p>${l}</p>`).join('');
+  return `<div class="fp-stack" id="fp-stack"><div class="fp-sheet fp-back"></div>
+    <div class="fp-sheet"><div class="fp-head"><div><div class="fp-t">${title}</div><div class="fp-s">${sub}</div></div>
+      <div class="fp-page" style="color:${c};background:${bg}">Page <b id="fp-n">1</b> of ${pages}</div></div>
+      <div class="fp-body" id="fp-body"><div class="fp-text" id="fp-text">${text}</div></div></div></div>`;
+}
+
+/** It rises over the phone while the why is read, races through its pages, and drops away. */
+function paperPlay({ pages }) {
+  const run = $('#fp-text').offsetHeight - $('#fp-body').offsetHeight;
+  place('#fp-stack', [W / 2, H + 700, 1], { rotation: -5 });
+  tl.to('#fp-stack', { y: 1240, rotation: -3, duration: 0.7, ease: 'power3.out' }, 0.7);
+  cue(0.7, 'whoosh-soft');
+  const n = { p: 1 };
+  const el = $('#fp-n');
+  tl.fromTo('#fp-text', { y: 0 }, { y: -run, duration: 1.9, ease: 'power1.inOut', ...IR }, 1.2);
+  tl.to(n, { p: pages, duration: 1.9, ease: 'power1.inOut', onUpdate: () => { el.textContent = Math.round(n.p); } }, 1.2);
+  tl.to('#fp-stack', { y: H + 700, rotation: 4, duration: 0.55, ease: 'power2.in' }, 3.15);
+  cue(3.1, 'whoosh-soft');
 }
 
 /** Pushes in on a question and its answer, holds, and goes back: returns when it is back. */
@@ -844,7 +883,7 @@ const NAME = new URLSearchParams(location.search).get('feature') || 'ask';
 const F = FEATURES[NAME];
 if (!F) throw new Error(`No feature "${NAME}": one of ${Object.keys(FEATURES).join(', ')}`);
 if (LAUNCH && NAME.startsWith('sector-')) throw new Error("The professions' shorts say today's claims: render them without --launch");
-if (LAUNCH && NAME.startsWith('everyday-')) throw new Error("The everyday shorts say today's claims: render them without --launch");
+if (LAUNCH && /^(everyday|fineprint)-/.test(NAME)) throw new Error("The everyday and fine-print shorts say today's claims: render them without --launch");
 const BIZ = F.theme === 'business';
 
 // *stars* mark a poster headline's emphasis, as rich() does a why's.
@@ -873,7 +912,8 @@ const PHONE = PORTRAIT ? [540, 1172, 1.04] : SQUARE ? [800, 556, 0.94] : [1450, 
 const callout = (F.calloutHtml ? F.calloutHtml() : CALLOUTS[F.callout || NAME]()).replace('class="callout"', `class="callout${PORTRAIT ? '' : ' pst-callout'}"`);
 
 await build({
-  cards: '', texts: PORTRAIT ? shortText() : posterText(), phone: phoneShell(F.screens(), F.time), callouts: callout,
+  cards: '', texts: PORTRAIT ? shortText() : posterText(), phone: phoneShell(F.screens(), F.time),
+  callouts: `${callout}${PORTRAIT && F.overlay ? F.overlay() : ''}`,
   subs: PORTRAIT && F.subs ? F.subs() : '', look: `${BIZ ? 'formal biz-look ' : ''}feature`, fontText: F.fontText || '',
 });
 
@@ -952,8 +992,10 @@ if (PORTRAIT) {
   showWhy('t-f', 0.3);
   phoneIn(0.45);
   chrome(0, F.os ? 'os' : 'app', F.time);
-  // The phone's work starts once the why has been read.
-  const r = F.play(2.6, C);
+  // Anything the short shows first (a page of fine print), then the phone's
+  // work, once the why has been read.
+  if (F.intro) F.intro();
+  const r = F.play(F.start ?? 2.6, C);
   showHow('t-f', r.how);
   cue(r.how, 'section', { name: 'how' });
   // The how stays long enough to be read, then the callout takes its place.

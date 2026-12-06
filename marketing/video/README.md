@@ -158,7 +158,8 @@ one a week for a month. See [The privacy film](#the-privacy-film).
 Rendered files go to `out/`, which is not committed; `tools/publish.sh` copies
 the finished films, shorts and posters into `marketing/family/` and
 `marketing/business/`, each profession's set into `marketing/business/sectors/`,
-each everyday moment into `marketing/<family|business>/everyday/`,
+each everyday moment into `marketing/<family|business>/everyday/`, each
+fine-print short into `marketing/<family|business>/fine-print/`,
 the NRI film into `marketing/nri/`, the films in India's languages into
 `marketing/languages/`, the why films into `marketing/why-asklocker/`, and the
 privacy film and the launch set into `marketing/on-hold/`, which are (see
@@ -203,6 +204,7 @@ node tools/render.mjs --film features --feature ask --portrait      # one short,
 ./tools/privacy.sh                    # the privacy film in both shapes, its four reels, and their covers
 ./tools/sectors.sh                    # each profession's short, posters and pamphlet (src/sectors.js)
 ./tools/everyday.sh                   # each everyday moment's short and posters (src/everyday.js)
+./tools/fineprint.sh                  # each fine-print short and its posters (src/fineprint.js)
 ./tools/publish.sh                    # out/ -> every folder in marketing/ (the map: marketing/README.md)
 ```
 
@@ -776,6 +778,41 @@ Never rendered with `--launch`.
 whose `out/` holds nothing else (a plain `tools/publish.sh` replaces every
 folder with what `out/` has). Each folder's README has the captions, when
 to post and a message to send; they were written from `src/everyday.js`.
+
+## Fine print
+
+AskLocker explaining a long document in plain words, not only finding a
+number in it (the owner's ask, 6 December 2026: it should not be shown as a
+retrieval system alone). For a family: is cataract covered in a 46-page
+policy, what an income tax notice wants, what leaving a rented flat early
+costs, whether a home loan can be prepaid, what a cancelled flight returns,
+what Papa must avoid after surgery. For Arora Electric: what a GST notice
+wants, what a supply contract allows when a customer pays late, a purchase
+order's penalty for late delivery, what a loan's sanction letter asks, whether
+the shop can be sublet, how much notice an employee owes.
+
+Each is an Ask short (`?film=features&feature=fineprint-<key>`, built by
+`askFeature()` in `src/features.js` like the everyday ones). Before the
+question, a page of the document rises over the phone and races through its
+pages ("Page 46 of 46", `paperPlay()`): a picture of the reading nobody wants
+to do, not a screen of the app, whose document page shows no pages. Then
+the question, the answer in plain words, the push-in held four seconds,
+three more questions for the same document, and the end card. About 21
+seconds each. The posters show the phone and the callout, without the page.
+
+`src/fineprint.js` holds every word, and `FINE_LINES` the clause-like lines
+on the page (made up, the same for every document). Every answer reports
+what the document says ("Clause 11 says…"), never advice of its own, and
+comes from one document; a document's whole text is read when it is added,
+and an answer is written from the passages that bear on the question, which
+is what AskLocker does. Nothing needs a paid plan. Never rendered with
+`--launch`.
+
+```bash
+./tools/fineprint.sh                  # all twelve: short with and without music, two posters each
+./tools/fineprint.sh cover gst        # some of them
+./tools/publish.sh fineprint          # -> marketing/<family|business>/fine-print/<key>/ alone
+```
 
 ## In India's languages
 

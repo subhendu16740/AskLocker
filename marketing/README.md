@@ -18,6 +18,8 @@ business and SPECIMEN papers, so all of it can be shared publicly.
 | [`business/posters/`](business/posters/) | One business feature each, 1:1 and 16:9 | Instagram, WhatsApp, LinkedIn | Yes |
 | [`business/sectors/`](business/sectors/) | **One folder per profession**: lawyers, chartered accountants, clinics, real estate, insurance advisors, transport. Each has a 9:16 short, two posters and a pamphlet (an A4 PDF to print, a PNG to send) | Visiting or messaging that profession; their WhatsApp and LinkedIn groups | Yes |
 | [`family/everyday/`](family/everyday/) | **Everyday moments**, one folder each: a train ticket, a school fee, Maa's PAN, a warranty, an electricity bill, a blood test, a passport, tax time. A 9:16 short (about 20 s, with and without music) and two posters each | Reels, Shorts, Status; Instagram and WhatsApp posts | Yes |
+| [`family/fine-print/`](family/fine-print/) | **Fine print**, one folder each: a long document explained in plain words (a 46-page policy, a tax notice, a rent agreement, a loan's terms, fare rules, a discharge summary). A short (about 21 s, with and without music) and two posters each | Reels, Shorts, Status; Instagram and WhatsApp posts | Yes |
+| [`business/fine-print/`](business/fine-print/) | **Fine print** for a shop or office: a GST notice, a supply contract, a purchase order's penalty, loan conditions, a lease, a notice period. A short and two posters each | Reels, Status, LinkedIn, business WhatsApp groups | Yes |
 | [`business/everyday/`](business/everyday/) | **Everyday moments** for a shop or office: a supplier's quote, a GSTIN, bank details, the lease, staff, an unpaid invoice, the Udyam number. A short and two posters each | Reels, Status, LinkedIn, business WhatsApp groups | Yes |
 | [`languages/family/`](languages/family/), [`languages/business/`](languages/business/) | The family and business films in nine Indian languages, 16:9 | YouTube with titles in the language, regional groups | Business: yes. Family: after Gmail is verified |
 | [`why-asklocker/`](why-asklocker/) | Why we built AskLocker: the founder's story, a family vault, a business vault, 16:9 and 9:16, with covers | Launch day, LinkedIn, the pinned posts | Yes |
@@ -42,7 +44,9 @@ captions and where to post.
 
 The questions of an ordinary week (a train ticket, a school fee, Maa's PAN, a
 warranty, a bill, a blood test, a passport, tax time) are in
-[`family/everyday/`](family/everyday/), one short and two posters each.
+[`family/everyday/`](family/everyday/), one short and two posters each. Long
+documents explained in plain words (what a policy covers, what a tax notice
+wants) are in [`family/fine-print/`](family/fine-print/).
 
 ## For business
 
@@ -56,7 +60,9 @@ warranty, a bill, a blood test, a passport, tax time) are in
 
 The questions of a shop's ordinary week (a quote, a GSTIN, bank details, the
 lease, staff, an unpaid invoice, the Udyam number) are in
-[`business/everyday/`](business/everyday/), one short and two posters each.
+[`business/everyday/`](business/everyday/), one short and two posters each. Long
+documents explained in plain words (a GST notice, a contract, a lease) are in
+[`business/fine-print/`](business/fine-print/).
 
 ## Before posting
 

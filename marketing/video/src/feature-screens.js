@@ -269,11 +269,11 @@ export function sectorCallout({ icon: ic, label: l, items }) {
 }
 
 /** An everyday short's callout (src/everyday.js): three more questions of the same kind. */
-export function everydayCallout({ icon: ic, label: l, items }, theme) {
+export function everydayCallout({ icon: ic, label: l, items }, theme, quiet = 'Answered from your own papers, with the document it came from.') {
   const c = theme === 'business' ? TEAL : NAVY;
   return `<div class="callout" id="co-f" style="width:420px">${label(ic, l)}
     ${items.map((q) => check(`“${q}”`, 'message-circle', c)).join('')}
-    <div class="co-quiet">Answered from your own papers, with the document it came from.</div></div>`;
+    <div class="co-quiet">${quiet}</div></div>`;
 }
 
 export const CALLOUTS = {

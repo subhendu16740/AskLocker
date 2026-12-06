@@ -165,3 +165,19 @@
  * buttons follow the vault); the day chips stay navy, as the app has them. */
 .scr.biz .ss-btn, .scr.biz .ss-btn .busy, .scr.biz .ss-copy-b { background: var(--teal); }
 .scr.biz .ss-btn2 { border-color: var(--teal); color: var(--teal); }
+
+/* ─── Fine print (src/fineprint.js): the page that scrolls past ─────────── */
+.fp-stack { position: absolute; left: 0; top: 0; width: 820px; height: 1040px; }
+.fp-sheet { position: absolute; inset: 0; background: #fff; border-radius: 14px; overflow: hidden;
+  box-shadow: 0 40px 90px -30px rgba(21, 32, 54, 0.45), 0 2px 8px rgba(21, 32, 54, 0.08); }
+.fp-sheet.fp-back { background: #F4F5F9; transform: rotate(5deg) translate(26px, 14px); }
+.fp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px;
+  margin: 52px 60px 0; padding-bottom: 20px; border-bottom: 2px solid #1F2937; }
+.fp-t { font: 700 30px/1.15 var(--ui); color: #111827; letter-spacing: 0.01em; }
+.fp-s { font: 400 19px/1.3 var(--ui); color: #6B7280; margin-top: 8px; }
+.fp-page { flex: none; font: 500 24px/1 var(--ui); padding: 12px 20px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+.fp-page b { font-weight: 700; display: inline-block; min-width: 1.4em; text-align: right; }
+.fp-body { position: absolute; left: 60px; right: 60px; top: 190px; bottom: 44px; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent); mask-image: linear-gradient(to bottom, #000 82%, transparent); }
+.fp-text { font: 400 19px/1.65 var(--ui); color: #4B5563; text-align: justify; hyphens: auto; }
+.fp-text p { margin: 0 0 14px; }
