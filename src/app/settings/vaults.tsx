@@ -10,7 +10,7 @@
 // Family | Business switch in the menu.
 
 import { useCallback, useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Platform } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -179,8 +179,9 @@ export default function VaultsScreen() {
   };
 
   const lockAction = (v: FamilyWithMembership): Action[] => {
-    // Only the owner locks a vault (071), and only in a test build where locking is allowed.
-    if (isProduction || v.role !== 'admin' || !owners || owners[v.family_id] !== user?.id) return [];
+    // Only the owner locks a vault (071), only in a test build where locking
+    // is allowed, and only on the web: the phone app has no locked vaults yet.
+    if (Platform.OS !== 'web' || isProduction || v.role !== 'admin' || !owners || owners[v.family_id] !== user?.id) return [];
     if (!lockingAllowed && !locked.has(v.family_id)) return [];
     return [{
       label: locked.has(v.family_id) ? 'Locked' : 'Lock it', icon: 'lock',

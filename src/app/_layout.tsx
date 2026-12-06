@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { View, ActivityIndicator, StyleSheet, Platform } from 'react-native';
 import * as Font from 'expo-font';
+import { setStatusBarStyle } from 'expo-status-bar';
 import { Feather } from '@expo/vector-icons';
 import { AuthProvider, useAuth } from '../lib/auth';
 import { FamilyProvider, useFamily } from '../lib/family-context';
@@ -53,6 +54,13 @@ function NotificationTaps() {
 
 export default function RootLayout() {
   const [fontsLoaded, setFontsLoaded] = useState(false);
+
+  // The phone's clock and battery icons: dark, over the app's light screens
+  // (whatever the phone's own dark mode says). Home, under its navy header,
+  // makes them light while it is in front.
+  useEffect(() => {
+    if (Platform.OS !== 'web') setStatusBarStyle('dark');
+  }, []);
 
   useEffect(() => {
     Feather.loadFont()

@@ -21,6 +21,7 @@ import {
   View, Text, TouchableOpacity, StyleSheet,
   Modal, Pressable, Animated, Easing, Platform, useWindowDimensions,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
@@ -133,6 +134,9 @@ export default function ProfileDrawer() {
     router.replace('/login' as any);
   };
 
+  // The menu is drawn under the phone's status and navigation bars
+  // (edge-to-edge): keep its header and foot clear of them.
+  const insets = useSafeAreaInsets();
   const translateX = progress.interpolate({ inputRange: [0, 1], outputRange: [-drawerWidth, 0] });
 
   return (
@@ -148,14 +152,14 @@ export default function ProfileDrawer() {
         </Animated.View>
 
         <Animated.View
-          style={[styles.drawer, { width: drawerWidth, transform: [{ translateX }] }]}
+          style={[styles.drawer, { width: drawerWidth, paddingBottom: insets.bottom, transform: [{ translateX }] }]}
           accessibilityViewIsModal
         >
           <LinearGradient
             colors={theme.gradient}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
-            style={styles.profileHeader}
+            style={[styles.profileHeader, { paddingTop: space.sm + insets.top }]}
           >
             <View style={styles.headerTop}>
               <View style={styles.avatarCircle}>

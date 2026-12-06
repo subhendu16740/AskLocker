@@ -6,8 +6,9 @@ import {
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import * as WebBrowser from 'expo-web-browser';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { openFileOnDevice } from '../../lib/open-file';
+import { KeyboardSafe } from '../../components/keyboard-safe';
 import { useAuth } from '../../lib/auth';
 import { useFamily } from '../../lib/family-context';
 import { useDocumentOwners } from '../../lib/family-people';
@@ -74,6 +75,7 @@ function formatBytes(bytes: number | null): string {
 }
 
 export default function DocumentViewerScreen() {
+  const insets = useSafeAreaInsets();
   const { id, family } = useLocalSearchParams<{ id: string; family?: string }>();
   const { currentFamily: openFamily, families } = useFamily();
   // The vault the document is in (046): the one the link names, when this
@@ -152,8 +154,9 @@ export default function DocumentViewerScreen() {
       a.click();
       document.body.removeChild(a);
     } else {
-      // On native, open in browser to trigger download
-      await WebBrowser.openBrowserAsync(previewUrl);
+      // The phone app saves it and offers Android's own Open / Save sheet.
+      await openFileOnDevice(previewUrl, doc.file_name, doc.file_type)
+        .catch((err: unknown) => Alert.alert("Couldn't open the file", err instanceof Error ? err.message : String(err)));
     }
   }, [previewUrl, doc]);
 
@@ -338,7 +341,8 @@ export default function DocumentViewerScreen() {
                   if (Platform.OS === 'web') {
                     window.open(previewUrl, '_blank');
                   } else {
-                    WebBrowser.openBrowserAsync(previewUrl);
+                    openFileOnDevice(previewUrl, doc.file_name, doc.file_type)
+                      .catch((err: unknown) => Alert.alert("Couldn't open the file", err instanceof Error ? err.message : String(err)));
                   }
                 }}
               >
@@ -446,9 +450,10 @@ export default function DocumentViewerScreen() {
       )}
 
       {/* Edit Modal */}
-      <Modal visible={editVisible} animationType="slide" transparent>
+      <Modal visible={editVisible} animationType="slide" transparent onRequestClose={() => setEditVisible(false)}>
+        <KeyboardSafe>
         <Pressable style={styles.modalOverlay} onPress={() => setEditVisible(false)}>
-          <Pressable style={styles.modalSheet} onPress={(e) => e.stopPropagation()}>
+          <Pressable style={[styles.modalSheet, { paddingBottom: space.xl + insets.bottom }]} onPress={(e) => e.stopPropagation()}>
             <View style={styles.modalHandle} />
             <Text style={styles.modalTitle}>Edit Document</Text>
 
@@ -522,6 +527,7 @@ export default function DocumentViewerScreen() {
             </View>
           </Pressable>
         </Pressable>
+        </KeyboardSafe>
       </Modal>
     </SafeAreaView>
   );

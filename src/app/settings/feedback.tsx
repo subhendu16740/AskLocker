@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { ScrollView, View, Text, TouchableOpacity, Platform, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardSafe } from '../../components/keyboard-safe';
 import { sendFeedback, isMissingMigration, type FeedbackTopic } from '../../lib/api';
 import { appVersion } from '../../lib/app-info';
 import { ScreenHeader } from '../../components/screen-header';
@@ -48,6 +49,7 @@ export default function FeedbackScreen() {
   return (
     <SafeAreaView style={screenStyles.safe} edges={['top']}>
       <ScreenHeader title="Send feedback" fallback="/settings/help" />
+      <KeyboardSafe>
       <ScrollView contentContainerStyle={screenStyles.body} keyboardShouldPersistTaps="handled">
         {sent ? (
           <Card>
@@ -88,6 +90,7 @@ export default function FeedbackScreen() {
           </Card>
         )}
       </ScrollView>
+      </KeyboardSafe>
     </SafeAreaView>
   );
 }

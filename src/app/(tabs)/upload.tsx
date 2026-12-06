@@ -226,6 +226,23 @@ export default function UploadScreen() {
     }
   };
 
+  // Android may close AskLocker while the camera is open (a phone short of
+  // memory). The photo then waits with the picker: take it when Upload opens
+  // again, rather than lose the scan.
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    ImagePicker.getPendingResultAsync()
+      .then((pending) => {
+        if (!pending || !('assets' in pending) || pending.canceled || !pending.assets?.length) return;
+        const asset = pending.assets[0];
+        takeFile(
+          { uri: asset.uri, name: asset.fileName ?? null, mimeType: asset.mimeType, size: asset.fileSize },
+          `scan_${Date.now()}`,
+        );
+      })
+      .catch(() => undefined);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const pickFromCamera = async () => {
     const { status } = await ImagePicker.requestCameraPermissionsAsync();
     if (status !== 'granted') {
@@ -643,7 +660,12 @@ export default function UploadScreen() {
       </ScrollView>
 
       {/* Success Dialog */}
-      <Modal visible={!!uploadResult} transparent animationType="fade">
+      <Modal
+        visible={!!uploadResult}
+        transparent
+        animationType="fade"
+        onRequestClose={() => { setUploadResult(null); setPickedFile(null); setDestination(person ? currentFamily?.id ?? null : null); }}
+      >
         <Pressable style={styles.overlay} onPress={() => {}}>
           <View style={styles.dialog}>
             <View style={styles.dialogIconWrap}>
@@ -701,7 +723,7 @@ export default function UploadScreen() {
       </Modal>
 
       {/* Error Dialog */}
-      <Modal visible={!!errorMsg} transparent animationType="fade">
+      <Modal visible={!!errorMsg} transparent animationType="fade" onRequestClose={() => setErrorMsg(null)}>
         <Pressable style={styles.overlay} onPress={() => setErrorMsg(null)}>
           <View style={styles.dialog}>
             <View style={styles.dialogIconWrap}>

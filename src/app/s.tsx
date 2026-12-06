@@ -30,10 +30,10 @@ export default function SharedDocumentScreen() {
   // The link's secret, and for a locked document its key, are after "#".
   // Read once, then taken out of the address bar and the browser's history
   // (074), so they are not left on the screen or in the history list.
-  const [token] = useState(() => (typeof window !== 'undefined' ? window.location.hash.replace(/^#/, '') : ''));
+  const [token] = useState(() => (Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.hash.replace(/^#/, '') : ''));
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && window.location.hash) {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location.hash) {
       try {
         window.history.replaceState(null, '', window.location.pathname + window.location.search);
       } catch {
