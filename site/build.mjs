@@ -95,7 +95,15 @@ function main() {
 
   write(join(out, 'landing.html'), landingPage({ videos, indexable }));
   write(join(out, 'privacy.html'), privacyPage({ indexable, hasFilms: videos.length > 0 }));
-  for (const doc of LEGAL_PAGES) write(join(out, `${doc.path.slice(1)}.html`), legalPage(doc, { indexable, hasFilms: videos.length > 0 }));
+  // /contact's form posts to this build's own project, with its public key,
+  // as the app's share page does; a build without them shows the email only.
+  const supabaseUrl = (process.env.EXPO_PUBLIC_SUPABASE_URL ?? '').trim().replace(/\/+$/, '');
+  const publicKey = (process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '').trim();
+  const form = /^https:\/\/[a-z0-9]+\.supabase\.co$/.test(supabaseUrl) && publicKey
+    ? { endpoint: `${supabaseUrl}/functions/v1/contact`, publicKey }
+    : null;
+  if (!form) log('warning: /contact has no form: EXPO_PUBLIC_SUPABASE_URL or EXPO_PUBLIC_SUPABASE_ANON_KEY is not set.');
+  for (const doc of LEGAL_PAGES) write(join(out, `${doc.path.slice(1)}.html`), legalPage(doc, { indexable, hasFilms: videos.length > 0, form }));
   const missing = missingLegalFacts();
   if (missing.length) log(`warning: /terms and /contact leave out what isn't given yet in site/lib/facts.mjs (LEGAL): ${missing.join('; ')}.`);
   if (videos.length) {

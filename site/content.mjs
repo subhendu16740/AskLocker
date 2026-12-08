@@ -135,7 +135,7 @@ export const privacy = [
 // Each section's `summary` is what the landing page's Privacy policy row opens
 // to, in place (pages/landing.mjs): keep it true of the rows under it.
 export const policy = {
-  updated: '2026-12-06',
+  updated: '2026-12-08',
   intro: `For asklocker.com and the AskLocker app for Android. Questions? ${SUPPORT_EMAIL}`,
   sections: [
     {
@@ -150,6 +150,7 @@ export const policy = {
         ['App usage', "Screens and buttons used and document types, with a random device number. Never your documents' text, questions, name or email. Turn it off in Settings › Privacy."],
         ['Your devices', 'An address for each device where you turn notifications on, so they reach it.'],
         ['Your country', 'Checked to show ₹ or $. Not kept.'],
+        ['The contact form', "What you choose and write, and your WhatsApp number, so we can reply. Your internet address isn't kept."],
       ],
     },
     {
@@ -189,6 +190,7 @@ export const policy = {
         ['Your account', 'Deleted at once, with your personal vault and any family only you manage. What you added to other families stays there, so delete it first.'],
         ['When a paid plan ends', `The newest documents over the free space are removed after ${facts.graceDays} days. We warn you first.`],
         ['Payment records', 'Kept with the vault, without your name once your account is gone.'],
+        ['Contact form messages', 'Deleted after 180 days.'],
         ['Backups and logs', 'Copies expire on their own.'],
       ],
     },
@@ -340,8 +342,11 @@ export const contact = {
   path: '/contact',
   title: 'Contact',
   description: 'How to reach the people who run AskLocker, and where complaints go.',
-  updated: '2026-11-14',
+  updated: '2026-12-08',
   intro: `Write to ${SUPPORT_EMAIL}. We reply within ${replyWorkingDays} working days.`,
+  // When the page has its form (pages/contact-form.mjs): the form first, email below.
+  introWithForm: `Send us a message here, or write to ${SUPPORT_EMAIL}. We reply within ${replyWorkingDays} working days.`,
+  replyWorkingDays,
   sections: [
     {
       title: 'Support',
