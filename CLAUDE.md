@@ -448,6 +448,7 @@ npx supabase@latest secrets set OCR_SPACE_API_KEY=... --project-ref <ref>
 npx supabase@latest secrets set ANTHROPIC_API_KEY=... --project-ref <ref>   # Claude answers first; a key per project
 npx supabase@latest secrets set GMAIL_CLIENT_ID=... GMAIL_CLIENT_SECRET=... GMAIL_TOKEN_KEY=... GMAIL_RETURN_ORIGINS=... --project-ref <ref>
 npx supabase@latest secrets set RAZORPAY_KEY_ID=... RAZORPAY_KEY_SECRET=... RAZORPAY_WEBHOOK_SECRET=... --project-ref <ref>   # test keys on DEV
+npx supabase@latest secrets set RESEND_API_KEY=...    --project-ref <ref>   # emails contact form messages to support@
 
 # Capture the live schema (see Database — the migration gap)
 npx supabase@latest db dump --db-url "postgresql://..." -f 010_live_schema.sql
@@ -546,7 +547,9 @@ API keys: **test keys on DEV, live keys on PROD only** — QA fails a live key
 on DEV), `RAZORPAY_WEBHOOK_SECRET` (the secret typed into Razorpay's
 webhook settings) and, optionally, `RAZORPAY_CURRENCIES` (`INR` unless set;
 `INR,USD` once international payments are on in Razorpay). Without the two
-keys a project takes no payments and Family Plus says "Coming soon". For
+keys a project takes no payments and Family Plus says "Coming soon". For the contact
+form's email, `RESEND_API_KEY` (076; without it messages are stored and
+not emailed). For
 notifications in the Android app, `FCM_SERVICE_ACCOUNT`: the Firebase
 project's service-account key file, as JSON or base64 (075; without it
 Android phones get nothing and Web Push is unaffected)
@@ -3279,7 +3282,20 @@ where it does not.
   applying 076, the owner adds themselves on each project
   (`insert into public.contact_recipients (user_id) select id from
   auth.users where email = '<email>' on conflict do nothing;`). Nobody on
-  it, and messages are only in the table (Table editor).
+  it, and messages are only in the table (Table editor) and the email.
+- **And emailed to support@asklocker.com** (the owner's ask, 8 December
+  2026), through Resend, once `RESEND_API_KEY` is set on the project
+  (`CONTACT_EMAIL_TO` sends elsewhere, `CONTACT_EMAIL_FROM` changes the
+  sender, `contact@asklocker.com` unless set). The subject is the stream
+  and topic (`[DEV]` first on DEV), the body the message and the number
+  with a wa.me link that opens a chat (`contactEmail()`). It goes after the
+  answer, so it never slows the form; without the key nothing is emailed,
+  and a failed email is logged (`[contact] email not sent`) while the
+  message stays stored. Resend sends only from a verified domain:
+  asklocker.com is verified in Resend, whose records (DKIM at
+  `resend._domainkey`, SPF and MX on `send.`) sit beside Cloudflare Email
+  Routing's, which keep receiving support@. Free: 3,000 emails a month,
+  100 a day. The privacy policy names Resend.
 - **Order**: 076 on DEV and PROD first, then the function (merging to
   `dev` and `main` deploys it), then the site. A site before the function
   sends to a 404, which the form shows as "Couldn't send that".
@@ -3587,6 +3603,8 @@ where it does not.
   [The contact form](#the-contact-form--a-message-from-anyone-answered-on-whatsapp-076)):
   for anyone, with the public key. Checks the message
   (`_shared/contact.ts`) and stores it through `submit_contact_request()`.
+  Emails it to support@asklocker.com through Resend once `RESEND_API_KEY`
+  is set.
   200 `sent` (a bot, the hidden field filled, is thanked and nothing kept),
   400 `invalid` with the field, 429 `limit`, 503 `needs_migration`.
 - **`gmail-connect`**, **`gmail-callback`**, **`gmail-scan`**,

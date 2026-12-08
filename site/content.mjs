@@ -150,7 +150,7 @@ export const policy = {
         ['App usage', "Screens and buttons used and document types, with a random device number. Never your documents' text, questions, name or email. Turn it off in Settings › Privacy."],
         ['Your devices', 'An address for each device where you turn notifications on, so they reach it.'],
         ['Your country', 'Checked to show ₹ or $. Not kept.'],
-        ['The contact form', "What you choose and write, and your WhatsApp number, so we can reply. Your internet address isn't kept."],
+        ['The contact form', "What you choose and write, and your WhatsApp number, so we can reply. It's also emailed to our support inbox. Your internet address isn't kept."],
       ],
     },
     {
@@ -176,6 +176,7 @@ export const policy = {
         ['OCR.space', 'Reads scanned PDFs, photos imported from Gmail, and photos you add in the Android app, in English. Photos you add on the website, and spreadsheets, are read on your device.'],
         ['Google', 'Signs you in. With Gmail connected, we read senders, subjects and attachment names, and download only what you pick, never the email. In Chrome and the Android app, voice goes to Google.'],
         ['Razorpay', 'Takes payments on the website. Card and UPI details go only to Razorpay. The Android app takes no payments.'],
+        ['Resend', 'Emails contact form messages to our support inbox.'],
         // If the Android app's notifications go through Expo's push service on
         // their way to Firebase, Expo must be named here too.
         ['Push services', "Carry notifications. On the website they are encrypted, so the service can't read them. In the Android app, Google's Firebase Cloud Messaging carries them and can read their title and line."],
@@ -190,7 +191,7 @@ export const policy = {
         ['Your account', 'Deleted at once, with your personal vault and any family only you manage. What you added to other families stays there, so delete it first.'],
         ['When a paid plan ends', `The newest documents over the free space are removed after ${facts.graceDays} days. We warn you first.`],
         ['Payment records', 'Kept with the vault, without your name once your account is gone.'],
-        ['Contact form messages', 'Deleted after 180 days.'],
+        ['Contact form messages', 'Deleted after 180 days. The emailed copy stays in our support inbox until we delete it.'],
         ['Backups and logs', 'Copies expire on their own.'],
       ],
     },

@@ -85,3 +85,31 @@ export function checkContact(body: unknown): ContactCheck {
   const trap = typeof b.company_site === 'string' && b.company_site.trim() !== '';
   return { ok: true, stream, topic: topic.label, message: message || null, whatsapp, trap };
 }
+
+/** Where the contact function emails each message (Resend), unless CONTACT_EMAIL_TO says otherwise. */
+export const CONTACT_EMAIL_TO = 'support@asklocker.com';
+export const CONTACT_EMAIL_FROM = 'AskLocker contact form <contact@asklocker.com>';
+
+const escapeHtml = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/**
+ * The email the team gets for one message: the stream and topic as its
+ * subject, the message, and the number with a wa.me link that opens a chat
+ * with it. `test` marks a message sent from a test build (DEV).
+ */
+export function contactEmail(
+  c: { stream: ContactStream; topic: string; message: string | null; whatsapp: string },
+  test = false,
+): { subject: string; text: string; html: string } {
+  const stream = c.stream === 'business' ? 'Business' : 'Family';
+  const subject = `${test ? '[DEV] ' : ''}Contact form: ${stream} · ${c.topic}`;
+  const chat = `https://wa.me/${c.whatsapp.replace(/^\+/, '')}`;
+  const message = c.message ?? '(No message)';
+  const text = `${stream} · ${c.topic}\n\n${message}\n\nReply on WhatsApp: ${c.whatsapp}\n${chat}\n`;
+  const html =
+    `<p><b>${escapeHtml(stream)} · ${escapeHtml(c.topic)}</b></p>` +
+    `<p style="white-space:pre-wrap">${escapeHtml(message)}</p>` +
+    `<p>Reply on WhatsApp: <a href="${chat}">${escapeHtml(c.whatsapp)}</a></p>`;
+  return { subject, text, html };
+}

@@ -1689,7 +1689,7 @@ await test('the terms, refunds and contact pages say what AskLocker does, with t
 await test('the contact page\'s form offers each stream\'s topics and Other, and checks a WhatsApp number as the server does', async () => {
   // /contact's form (site/pages/contact-form.mjs) and the contact function
   // share one list and one set of rules (_shared/contact.ts, migration 076).
-  const { CONTACT_STREAMS, CONTACT_TOPICS, checkContact, normaliseWhatsApp } = await import('../../supabase/functions/_shared/contact.ts');
+  const { CONTACT_STREAMS, CONTACT_TOPICS, checkContact, normaliseWhatsApp, contactEmail } = await import('../../supabase/functions/_shared/contact.ts');
   const { LEGAL_PAGES, legalPage } = await import('../../site/pages/legal.mjs');
   assert.deepEqual(CONTACT_STREAMS.map((s) => s.id), ['family', 'business']);
   for (const [stream, topics] of Object.entries(CONTACT_TOPICS)) {
@@ -1710,6 +1710,13 @@ await test('the contact page\'s form offers each stream\'s topics and Other, and
   assert.ok(sent.ok && sent.topic === 'A demo' && sent.message === null && sent.whatsapp === '+919876543210' && !sent.trap);
   assert.ok(checkContact({ stream: 'family', topic: 'plans', whatsapp: '9876543210', company_site: 'x' }).trap, 'the hidden field marks a bot');
   assert.ok(checkContact({ stream: 'family', topic: 'plans', whatsapp: '9876543210', message: 'x'.repeat(2001) }).field === 'message');
+  // The email the team gets: the topic as its subject, a chat link, nothing unescaped.
+  const mail = contactEmail({ stream: 'family', topic: 'Plans and payment', message: '<b>Refund</b> & help', whatsapp: '+919876543210' });
+  assert.equal(mail.subject, 'Contact form: Family · Plans and payment');
+  assert.ok(mail.text.includes('<b>Refund</b> & help') && mail.text.includes('https://wa.me/919876543210'));
+  assert.ok(mail.html.includes('&lt;b&gt;Refund&lt;/b&gt; &amp; help') && !mail.html.includes('<b>Refund'), 'the message is escaped in the email');
+  assert.ok(mail.html.includes('href="https://wa.me/919876543210"'));
+  assert.equal(contactEmail({ stream: 'business', topic: 'A demo', message: null, whatsapp: '+14155550123' }, true).subject, '[DEV] Contact form: Business · A demo');
 
   const contact = LEGAL_PAGES.find((d) => d.path === '/contact');
   const html = legalPage(contact, { indexable: true, hasFilms: false, form: { endpoint: 'https://example.supabase.co/functions/v1/contact', publicKey: 'public-key' } });

@@ -12,6 +12,11 @@
 // count a sender's messages for the day without anyone being able to work
 // the address back out.
 //
+// Each message is also emailed to support@asklocker.com (CONTACT_EMAIL_TO
+// to send elsewhere) through Resend, once RESEND_API_KEY is set, after the
+// answer has gone back. Without the key nothing is emailed; a failed email
+// is logged and the message stays stored either way.
+//
 // Answers:
 //   200 { status: 'sent' }
 //   400 { status: 'invalid', field, error }   what to fix, in the page's words
@@ -21,7 +26,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.117.2";
 import { corsHeaders } from "../_shared/cors.ts";
-import { checkContact } from "../_shared/contact.ts";
+import { checkContact, contactEmail, CONTACT_EMAIL_FROM, CONTACT_EMAIL_TO } from "../_shared/contact.ts";
 
 const json = (status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), {
@@ -39,6 +44,42 @@ async function senderKey(address: string): Promise<string> {
   );
   const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(address));
   return [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+const PROD_REF = "yrcmdixqgvmhqxejvlor";
+
+/** Emails the message to the team through Resend; never throws. */
+async function emailTeam(id: string, c: Parameters<typeof contactEmail>[0]): Promise<void> {
+  const key = Deno.env.get("RESEND_API_KEY");
+  if (!key) return;
+  const test = !(Deno.env.get("SUPABASE_URL") ?? "").includes(PROD_REF);
+  const { subject, text, html } = contactEmail(c, test);
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": `contact-${id}` },
+      body: JSON.stringify({
+        from: Deno.env.get("CONTACT_EMAIL_FROM") || CONTACT_EMAIL_FROM,
+        to: [Deno.env.get("CONTACT_EMAIL_TO") || CONTACT_EMAIL_TO],
+        subject,
+        text,
+        html,
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    // Resend's answer names the problem (an unverified domain, a bad key),
+    // never the message itself.
+    if (!res.ok) console.error("[contact] email not sent:", res.status, (await res.text()).slice(0, 300));
+  } catch (err) {
+    console.error("[contact] email not sent:", err instanceof Error ? err.message : String(err));
+  }
+}
+
+/** Runs work after the answer has gone back, where the runtime allows it. */
+function afterResponse(work: Promise<unknown>): void {
+  const runtime = (globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } }).EdgeRuntime;
+  if (runtime?.waitUntil) runtime.waitUntil(work);
+  else void work.catch(() => {});
 }
 
 function senderAddress(req: Request): string {
@@ -65,7 +106,7 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
-    const { error } = await supabase.rpc("submit_contact_request", {
+    const { data: id, error } = await supabase.rpc("submit_contact_request", {
       p_stream: checked.stream,
       p_topic: checked.topic,
       p_message: checked.message,
@@ -82,6 +123,7 @@ Deno.serve(async (req) => {
       console.error("[contact] submit_contact_request failed:", error.code, error.message);
       return json(500, { error: TRY_AGAIN });
     }
+    afterResponse(emailTeam(String(id), checked));
     return json(200, { status: "sent" });
   } catch (err) {
     console.error("[contact] failed:", err instanceof Error ? err.message : String(err));
