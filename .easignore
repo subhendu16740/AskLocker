@@ -1,0 +1,95 @@
+# What EAS (the Android build) uploads. It replaces .gitignore for EAS, so
+# .gitignore's rules are repeated here, then what the app never uses: the
+# public site and its films, the marketing videos, QA, docs and the SQL.
+# The app imports supabase/functions/_shared, so supabase/functions stays.
+# public/ stays too: the notification icon (app.config.ts) comes from it.
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Vercel
+.vercel
+
+# Native builds
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+/ios
+/android
+
+# Metro
+.metro-health-check*
+
+# Debug logs
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Linux
+*~
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# TypeScript
+*.tsbuildinfo
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Design files & docs
+Figma designs/
+Files/
+
+# Supabase local
+supabase/.temp/
+
+# App example
+app-example
+
+# QA run output (qa/run.mjs writes summaries and transcripts here)
+qa/out/
+
+# The public site's local preview (npm run site writes it)
+site/out/
+
+# Wrangler's local state (npx wrangler pages dev dist)
+.wrangler/
+
+# Temporary checkouts made by Claude Code helpers
+.claude/worktrees/
+
+# Not used by the app
+site/
+marketing/
+qa/
+docs/
+supabase/migrations/
+supabase/queries/
+.claude/

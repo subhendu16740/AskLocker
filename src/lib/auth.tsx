@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { Platform } from 'react-native';
+import { Alert, Linking, Platform } from 'react-native';
 import { Session, User } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { forgetPushOnThisDevice } from './push';
@@ -14,6 +14,33 @@ if (typeof window !== 'undefined') {
   WebBrowser!.maybeCompleteAuthSession();
   const { makeRedirectUri } = require('expo-auth-session');
   redirectUri = makeRedirectUri();
+}
+
+// ─── The phone app's Google sign-in: finishing it ────────────────
+//
+// Google sends the person back to the app at asklocker://?code=…, and this
+// device's PKCE verifier turns that one-time code into a session. On Android
+// the sign-in window and the app's return race: the app can come to the
+// front before openAuthSessionAsync hears the address, so it answers
+// "dismiss" and the code was dropped (December 2026, the first Android
+// build: Google signed the person in, the app stayed on its sign-in screen,
+// and Supabase never saw the code). So every address the app is opened with
+// is read here too, and a code is exchanged once, whichever path brings it.
+const exchangedCodes = new Set<string>();
+
+function signInCodeFrom(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const match = /[?&#]code=([^&#]+)/.exec(url);
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+/** Exchanges the code in an address the app was opened with, once. Null when there is none, or it worked. */
+async function finishGoogleSignIn(url: string | null | undefined): Promise<string | null> {
+  const code = signInCodeFrom(url);
+  if (!code || exchangedCodes.has(code)) return null;
+  exchangedCodes.add(code);
+  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  return error?.message ?? null;
 }
 
 interface AuthState {
@@ -60,7 +87,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(session);
     });
 
-    return () => subscription.unsubscribe();
+    // The phone app: finish a Google sign-in from the address the app was
+    // opened or brought back with (see finishGoogleSignIn). Said out loud if
+    // it fails, so a sign-in never just loops back to the button.
+    let linkSubscription: { remove: () => void } | null = null;
+    if (Platform.OS !== 'web') {
+      const finish = (url: string | null) => {
+        finishGoogleSignIn(url)
+          .then((error) => { if (error) Alert.alert("Sign-in didn't finish", error); })
+          .catch((err: unknown) => Alert.alert("Sign-in didn't finish", err instanceof Error ? err.message : String(err)));
+      };
+      Linking.getInitialURL().then(finish).catch(() => {});
+      linkSubscription = Linking.addEventListener('url', ({ url }) => finish(url));
+    }
+
+    return () => {
+      subscription.unsubscribe();
+      linkSubscription?.remove();
+    };
   }, []);
 
   const signInWithGoogle = async () => {
@@ -95,14 +139,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const result = await WebBrowser.openAuthSessionAsync(data.url, redirectUri);
 
       if (result.type === 'success') {
-        const url = new URL(result.url);
         // PKCE (supabase.ts): the code comes back in the query, and this
-        // device's verifier exchanges it.
-        const code = url.searchParams.get('code');
-        if (code) {
-          const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
-          return { error: exchangeError?.message ?? null };
+        // device's verifier exchanges it. If the window closed first
+        // ("dismiss"), the address still reaches the app's listener above.
+        if (signInCodeFrom(result.url)) {
+          return { error: await finishGoogleSignIn(result.url) };
         }
+        const url = new URL(result.url);
         const params = new URLSearchParams(
           url.hash ? url.hash.substring(1) : url.search.substring(1)
         );

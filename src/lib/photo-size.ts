@@ -11,6 +11,7 @@
 
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import type { PickedPhoto } from './photo-size-types';
+import { pickedFileSize } from './picked-file';
 
 export type { PickedPhoto } from './photo-size-types';
 
@@ -26,14 +27,7 @@ function isPhoto(picked: PickedPhoto): boolean {
   return /\.(jpe?g|png)$/i.test(picked.name ?? '') || /\.(jpe?g|png)$/i.test(picked.uri);
 }
 
-async function sizeOf(uri: string): Promise<number | null> {
-  try {
-    const blob = await (await fetch(uri)).blob();
-    return blob.size;
-  } catch {
-    return null;
-  }
-}
+const sizeOf = pickedFileSize;
 
 function asJpegName(name: string | null | undefined): string | null {
   if (!name) return null;

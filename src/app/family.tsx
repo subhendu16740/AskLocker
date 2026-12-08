@@ -1,12 +1,13 @@
 import { useState, useCallback } from 'react';
 import {
   View, Text, TouchableOpacity, ScrollView,
-  StyleSheet, Modal, TextInput, Pressable, ActivityIndicator,
+  StyleSheet, Modal, TextInput, Pressable, ActivityIndicator, Platform,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { KeyboardSafe } from '../components/keyboard-safe';
 import { useAuth } from '../lib/auth';
 import { useFamily } from '../lib/family-context';
 import {
@@ -48,6 +49,7 @@ const relations = ['Father', 'Mother', 'Spouse', 'Son', 'Daughter', 'Brother', '
 // are in Settings › Your vaults (the owner's ask, 18 October 2026).
 
 export default function FamilyScreen() {
+  const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { currentFamily, members, membership, refreshMembers, refreshFamilies } = useFamily();
   const [showAddMember, setShowAddMember] = useState(false);
@@ -513,12 +515,15 @@ export default function FamilyScreen() {
       </ScrollView>
 
       {/* Add Member Modal */}
-      <Modal visible={showAddMember} transparent animationType="slide">
+      <Modal visible={showAddMember} transparent animationType="slide" onRequestClose={closeAddMember}>
+        <KeyboardSafe style={styles.sheetHolder}>
         <Pressable style={styles.modalOverlay} onPress={closeAddMember} />
-        <View style={styles.modalSheet}>
+        {/* In the phone app the sheet sits in the page's flow, so the
+            keyboard's padding lifts it; on the web it stays pinned. */}
+        <View style={[styles.modalSheet, Platform.OS !== 'web' && styles.sheetInFlow, { paddingBottom: insets.bottom }]}>
           <View style={styles.sheetHandle} />
 
-          <ScrollView showsVerticalScrollIndicator={false}>
+          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             <View style={styles.sheetHeader}>
               <Text style={styles.sheetTitle}>{business ? 'Add to the team' : 'Add Family Member'}</Text>
               <TouchableOpacity
@@ -621,10 +626,11 @@ export default function FamilyScreen() {
             </TouchableOpacity>
           </ScrollView>
         </View>
+        </KeyboardSafe>
       </Modal>
 
       {/* Confirmation Dialog */}
-      <Modal visible={!!confirmDialog} transparent animationType="fade">
+      <Modal visible={!!confirmDialog} transparent animationType="fade" onRequestClose={() => setConfirmDialog(null)}>
         <Pressable style={styles.dialogOverlay} onPress={() => setConfirmDialog(null)}>
           <View style={styles.dialogBox} onStartShouldSetResponder={() => true}>
             <Text style={styles.dialogTitle}>{confirmDialog?.title}</Text>
@@ -796,6 +802,8 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(0,0,0,0.5)',
   },
+  sheetHolder: { justifyContent: 'flex-end' },
+  sheetInFlow: { position: 'relative' },
   modalSheet: {
     position: 'absolute',
     bottom: 0,

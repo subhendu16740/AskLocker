@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { ExpoConfig, ConfigContext } from "expo/config";
 
 /** expo.dev › Projects › asklocker › Project ID, once it exists. */
-const EAS_PROJECT_ID = "";
+const EAS_PROJECT_ID = "4d3eb3a6-7cdb-4e8c-9d93-cad3bc206548";
 
 export default ({ config }: ConfigContext): ExpoConfig => {
   // In Firebase Studio, WEB_HOST is set to the workspace hostname.
@@ -49,14 +49,14 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       package: "com.asklocker.app",
       // Google Play's photo rules: a photo is picked with Android's own
       // photo picker, which needs no access to the whole gallery, so the
-      // permissions that would ask for it are kept out. The camera stays.
+      // permissions that would ask for it are kept out. The camera stays,
+      // and the microphone, for asking by voice (expo-speech-recognition).
       blockedPermissions: [
         "android.permission.READ_MEDIA_IMAGES",
         "android.permission.READ_MEDIA_VIDEO",
         "android.permission.READ_MEDIA_AUDIO",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
-        "android.permission.RECORD_AUDIO",
         "android.permission.SYSTEM_ALERT_WINDOW",
       ],
       ...(googleServicesFile ? { googleServicesFile } : {}),
@@ -84,6 +84,13 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           cameraPermission: "AskLocker uses the camera to scan your documents.",
           photosPermission: "AskLocker opens your photos so you can add a document.",
           microphonePermission: false,
+        },
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          microphonePermission: "AskLocker listens when you tap the microphone, to hear your question.",
+          speechRecognitionPermission: "AskLocker turns your spoken question into text.",
         },
       ],
       [

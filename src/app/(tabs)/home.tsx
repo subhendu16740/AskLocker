@@ -1,8 +1,9 @@
 import { useState, useCallback, useRef } from 'react';
 import {
   View, Text, TouchableOpacity, ScrollView,
-  StyleSheet, useColorScheme, ActivityIndicator,
+  StyleSheet, useColorScheme, ActivityIndicator, Platform,
 } from 'react-native';
+import { setStatusBarStyle } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
@@ -170,6 +171,15 @@ export default function HomeScreen() {
     useCallback(() => {
       loadData();
     }, [loadData])
+  );
+
+  // Light status-bar icons over the navy header while Home is in front.
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS === 'web') return undefined;
+      setStatusBarStyle('light');
+      return () => setStatusBarStyle('dark');
+    }, [])
   );
 
   return (
