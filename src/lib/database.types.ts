@@ -640,6 +640,8 @@ export type Database = {
         Row: {
           app_version: string | null
           created_at: string
+          email_claimed_at: string | null
+          emailed_at: string | null
           id: string
           message: string
           platform: string | null
@@ -649,6 +651,8 @@ export type Database = {
         Insert: {
           app_version?: string | null
           created_at?: string
+          email_claimed_at?: string | null
+          emailed_at?: string | null
           id?: string
           message: string
           platform?: string | null
@@ -658,6 +662,8 @@ export type Database = {
         Update: {
           app_version?: string | null
           created_at?: string
+          email_claimed_at?: string | null
+          emailed_at?: string | null
           id?: string
           message?: string
           platform?: string | null

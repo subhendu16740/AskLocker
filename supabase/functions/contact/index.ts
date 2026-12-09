@@ -21,6 +21,12 @@
 // token nothing is emailed; a failed email is logged and the message stays
 // stored either way.
 //
+// `{ action: "feedback" }` (migration 077) emails the app's Feedback
+// messages the same way, Reply-To the sender. The database calls it when a
+// row is added, and every 15 minutes while one waits; it reads nothing else
+// from the request and sends only rows not yet emailed, to the team's own
+// inbox, so anyone calling it sends nothing more. It answers counts only.
+//
 // Answers:
 //   200 { status: 'sent' }
 //   400 { status: 'invalid', field, error }   what to fix, in the page's words
@@ -30,7 +36,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.117.2";
 import { corsHeaders } from "../_shared/cors.ts";
-import { checkContact, contactEmail, CONTACT_EMAIL_FROM, CONTACT_EMAIL_TO } from "../_shared/contact.ts";
+import { checkContact, contactEmail, feedbackEmail, CONTACT_EMAIL_FROM, CONTACT_EMAIL_TO } from "../_shared/contact.ts";
 
 const json = (status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), {
@@ -52,37 +58,81 @@ async function senderKey(address: string): Promise<string> {
 
 const PROD_REF = "yrcmdixqgvmhqxejvlor";
 
-/** Emails the message to the team through Cloudflare Email Service; never throws. */
-async function emailTeam(c: Parameters<typeof contactEmail>[0]): Promise<void> {
+/** Sends one email to the team through Cloudflare Email Service. True when sent; never throws. */
+async function sendToTeam(mail: { subject: string; text: string; html: string; replyTo?: string | null }): Promise<boolean> {
   const token = Deno.env.get("CLOUDFLARE_EMAIL_TOKEN");
   const account = Deno.env.get("CLOUDFLARE_ACCOUNT_ID");
-  if (!token || !account) return;
-  const test = !(Deno.env.get("SUPABASE_URL") ?? "").includes(PROD_REF);
-  const { subject, text, html } = contactEmail(c, test);
+  if (!token || !account) return false;
   try {
     const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/email/sending/send`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        from: { address: Deno.env.get("CONTACT_EMAIL_FROM") || CONTACT_EMAIL_FROM, name: "AskLocker contact form" },
+        from: { address: Deno.env.get("CONTACT_EMAIL_FROM") || CONTACT_EMAIL_FROM, name: "AskLocker" },
         to: Deno.env.get("CONTACT_EMAIL_TO") || CONTACT_EMAIL_TO,
-        subject,
-        text,
-        html,
+        ...(mail.replyTo ? { reply_to: mail.replyTo } : {}),
+        subject: mail.subject,
+        text: mail.text,
+        html: mail.html,
       }),
       signal: AbortSignal.timeout(10_000),
     });
-    if (!res.ok) {
-      // Cloudflare's answer names the problem by code, never the message:
-      // 10208 is the free plan refusing an address that is not a verified
-      // destination (set CONTACT_EMAIL_TO), 10101-10105 the token.
-      const body = await res.json().catch(() => null) as { errors?: { code?: number; message?: string }[] } | null;
-      const errors = (body?.errors ?? []).map((e) => `${e.code} ${e.message}`).join("; ");
-      console.error("[contact] email not sent:", res.status, errors);
-    }
+    if (res.ok) return true;
+    // Cloudflare's answer names the problem by code, never the message:
+    // 10208 is the free plan refusing an address that is not a verified
+    // destination (set CONTACT_EMAIL_TO), 10101-10105 the token, 10204 the
+    // domain not onboarded for Email Sending.
+    const body = await res.json().catch(() => null) as { errors?: { code?: number; message?: string }[] } | null;
+    const errors = (body?.errors ?? []).map((e) => `${e.code} ${e.message}`).join("; ");
+    console.error("[contact] email not sent:", res.status, errors);
   } catch (err) {
     console.error("[contact] email not sent:", err instanceof Error ? err.message : String(err));
   }
+  return false;
+}
+
+const isTestProject = () => !(Deno.env.get("SUPABASE_URL") ?? "").includes(PROD_REF);
+
+/** Emails one contact message to the team. */
+async function emailTeam(c: Parameters<typeof contactEmail>[0]): Promise<void> {
+  await sendToTeam(contactEmail(c, isTestProject()));
+}
+
+interface FeedbackRow {
+  id: string;
+  topic: string | null;
+  message: string;
+  app_version: string | null;
+  platform: string | null;
+  created_at: string;
+  sender_email: string | null;
+  sender_name: string | null;
+}
+
+/** Emails the app's feedback not yet emailed (077), and records what went. */
+async function emailFeedback(): Promise<Response> {
+  if (!Deno.env.get("CLOUDFLARE_EMAIL_TOKEN") || !Deno.env.get("CLOUDFLARE_ACCOUNT_ID")) {
+    return json(200, { status: "not_configured", sent: 0 });
+  }
+  const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const { data, error } = await supabase.rpc("claim_feedback_emails", { p_limit: 10 });
+  if (error) {
+    if (error.code === "PGRST202" || /could not find the function/i.test(error.message)) {
+      return json(503, { status: "needs_migration" });
+    }
+    console.error("[contact] claim_feedback_emails failed:", error.code, error.message);
+    return json(500, { status: "error" });
+  }
+  const rows = (data ?? []) as FeedbackRow[];
+  const sent: string[] = [];
+  for (const row of rows) {
+    if (await sendToTeam(feedbackEmail(row, isTestProject()))) sent.push(row.id);
+  }
+  if (sent.length) {
+    const { error: markError } = await supabase.rpc("mark_feedback_emailed", { p_ids: sent });
+    if (markError) console.error("[contact] mark_feedback_emailed failed:", markError.code, markError.message);
+  }
+  return json(200, { status: "ok", sent: sent.length, failed: rows.length - sent.length });
 }
 
 /** Runs work after the answer has gone back, where the runtime allows it. */
@@ -107,6 +157,9 @@ Deno.serve(async (req) => {
 
   try {
     const body = await req.json().catch(() => null);
+    if (body && typeof body === "object" && (body as { action?: unknown }).action === "feedback") {
+      return await emailFeedback();
+    }
     const checked = checkContact(body);
     if (!checked.ok) return json(400, { status: "invalid", field: checked.field, error: checked.error });
     // The hidden field was filled: a bot. Thanked, and nothing is kept.

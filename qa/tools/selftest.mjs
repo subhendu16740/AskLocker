@@ -1689,7 +1689,7 @@ await test('the terms, refunds and contact pages say what AskLocker does, with t
 await test('the contact page\'s form offers each stream\'s topics and Other, and checks a WhatsApp number as the server does', async () => {
   // /contact's form (site/pages/contact-form.mjs) and the contact function
   // share one list and one set of rules (_shared/contact.ts, migration 076).
-  const { CONTACT_STREAMS, CONTACT_TOPICS, checkContact, normaliseWhatsApp, contactEmail } = await import('../../supabase/functions/_shared/contact.ts');
+  const { CONTACT_STREAMS, CONTACT_TOPICS, checkContact, normaliseWhatsApp, contactEmail, feedbackEmail } = await import('../../supabase/functions/_shared/contact.ts');
   const { LEGAL_PAGES, legalPage } = await import('../../site/pages/legal.mjs');
   assert.deepEqual(CONTACT_STREAMS.map((s) => s.id), ['family', 'business']);
   for (const [stream, topics] of Object.entries(CONTACT_TOPICS)) {
@@ -1717,6 +1717,15 @@ await test('the contact page\'s form offers each stream\'s topics and Other, and
   assert.ok(mail.html.includes('&lt;b&gt;Refund&lt;/b&gt; &amp; help') && !mail.html.includes('<b>Refund'), 'the message is escaped in the email');
   assert.ok(mail.html.includes('href="https://wa.me/919876543210"'));
   assert.equal(contactEmail({ stream: 'business', topic: 'A demo', message: null, whatsapp: '+14155550123' }, true).subject, '[DEV] Contact form: Business · A demo');
+  // The app's feedback by email (077): its topic, who sent it, Reply-To them.
+  const fb = feedbackEmail({ topic: 'problem', message: 'Upload <fails> & stops', app_version: '1.4.0', platform: 'android',
+    created_at: '2026-12-09T13:00:00Z', sender_email: 'asha@example.com', sender_name: 'Asha Verma' });
+  assert.equal(fb.subject, "App feedback: Something isn't working");
+  assert.equal(fb.replyTo, 'asha@example.com');
+  assert.ok(fb.text.includes('From: Asha Verma <asha@example.com>') && fb.text.includes('App: android, 1.4.0') && fb.text.includes('6:30'), fb.text);
+  assert.ok(fb.html.includes('Upload &lt;fails&gt; &amp; stops') && fb.html.includes('Asha Verma &lt;asha@example.com&gt;'), 'feedback is escaped in the email');
+  const gone = feedbackEmail({ topic: null, message: 'x', app_version: null, platform: null, created_at: '2026-12-09T13:00:00Z', sender_email: null, sender_name: null }, true);
+  assert.ok(gone.subject === '[DEV] App feedback: Feedback' && gone.replyTo === null && !gone.text.includes('Reply to this email'));
 
   const contact = LEGAL_PAGES.find((d) => d.path === '/contact');
   const html = legalPage(contact, { indexable: true, hasFilms: false, form: { endpoint: 'https://example.supabase.co/functions/v1/contact', publicKey: 'public-key' } });
@@ -2189,4 +2198,4 @@ if (failures.length) {
   console.error(`\n${failures.length} self-test(s) failed, ${passed} passed.`);
   process.exit(1);
 }
-console.log(`✓ ${passed} self-tests passed — matchers, judge, run-time PDF, metadata, ticket codes, text cleaning, Gmail rules and token sealing, kinship and the family tree, emergency card checks, web push, Android notifications, plan limits, questions each month, limits against abuse, business papers, categories and plan words, Razorpay signatures, numbers in digits, sources the answer used, Claude's requests in Groq's shape, search-vector providers and budget, the agreement's words, the privacy policy, the contact form, the public site, end-to-end encryption's core, questions and budget.`);
+console.log(`✓ ${passed} self-tests passed — matchers, judge, run-time PDF, metadata, ticket codes, text cleaning, Gmail rules and token sealing, kinship and the family tree, emergency card checks, web push, Android notifications, plan limits, questions each month, limits against abuse, business papers, categories and plan words, Razorpay signatures, numbers in digits, sources the answer used, Claude's requests in Groq's shape, search-vector providers and budget, the agreement's words, the privacy policy, the contact form and feedback by email, the public site, end-to-end encryption's core, questions and budget.`);
