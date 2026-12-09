@@ -171,12 +171,11 @@ export const policy = {
       note: 'Each keeps what it gets under its own privacy policy.',
       rows: [
         ['Supabase', 'Stores your account and documents, in Mumbai, India.'],
-        ['Cloudflare', "Runs the website and email, and makes search data from your documents and questions. Says it doesn't train AI on them."],
+        ['Cloudflare', "Runs the website and our email, contact form messages included, and makes search data from your documents and questions. Says it doesn't train AI on them."],
         ['Anthropic (Claude) and Groq', 'Get your question and the best-matching passages, to write an answer. Never your whole vault.'],
         ['OCR.space', 'Reads scanned PDFs, photos imported from Gmail, and photos you add in the Android app, in English. Photos you add on the website, and spreadsheets, are read on your device.'],
         ['Google', 'Signs you in. With Gmail connected, we read senders, subjects and attachment names, and download only what you pick, never the email. In Chrome and the Android app, voice goes to Google.'],
         ['Razorpay', 'Takes payments on the website. Card and UPI details go only to Razorpay. The Android app takes no payments.'],
-        ['Resend', 'Emails contact form messages to our support inbox.'],
         // If the Android app's notifications go through Expo's push service on
         // their way to Firebase, Expo must be named here too.
         ['Push services', "Carry notifications. On the website they are encrypted, so the service can't read them. In the Android app, Google's Firebase Cloud Messaging carries them and can read their title and line."],

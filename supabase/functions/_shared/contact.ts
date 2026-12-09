@@ -86,9 +86,12 @@ export function checkContact(body: unknown): ContactCheck {
   return { ok: true, stream, topic: topic.label, message: message || null, whatsapp, trap };
 }
 
-/** Where the contact function emails each message (Resend), unless CONTACT_EMAIL_TO says otherwise. */
+/**
+ * Where the contact function emails each message (Cloudflare Email Service),
+ * unless CONTACT_EMAIL_TO says otherwise, and the address it sends from.
+ */
 export const CONTACT_EMAIL_TO = 'support@asklocker.com';
-export const CONTACT_EMAIL_FROM = 'AskLocker contact form <contact@asklocker.com>';
+export const CONTACT_EMAIL_FROM = 'contact@asklocker.com';
 
 const escapeHtml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
