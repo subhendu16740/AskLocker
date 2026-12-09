@@ -12,10 +12,14 @@
 // count a sender's messages for the day without anyone being able to work
 // the address back out.
 //
-// Each message is also emailed to support@asklocker.com (CONTACT_EMAIL_TO
-// to send elsewhere) through Resend, once RESEND_API_KEY is set, after the
-// answer has gone back. Without the key nothing is emailed; a failed email
-// is logged and the message stays stored either way.
+// Each message is also emailed to the team through Cloudflare Email
+// Service's REST API, after the answer has gone back, once
+// CLOUDFLARE_EMAIL_TOKEN (a token that may send email) and
+// CLOUDFLARE_ACCOUNT_ID are set. On Cloudflare's free plan it sends only to
+// a verified destination address, so CONTACT_EMAIL_TO names the inbox
+// support@ forwards to (support@asklocker.com when unset). Without the
+// token nothing is emailed; a failed email is logged and the message stays
+// stored either way.
 //
 // Answers:
 //   200 { status: 'sent' }
@@ -48,28 +52,34 @@ async function senderKey(address: string): Promise<string> {
 
 const PROD_REF = "yrcmdixqgvmhqxejvlor";
 
-/** Emails the message to the team through Resend; never throws. */
-async function emailTeam(id: string, c: Parameters<typeof contactEmail>[0]): Promise<void> {
-  const key = Deno.env.get("RESEND_API_KEY");
-  if (!key) return;
+/** Emails the message to the team through Cloudflare Email Service; never throws. */
+async function emailTeam(c: Parameters<typeof contactEmail>[0]): Promise<void> {
+  const token = Deno.env.get("CLOUDFLARE_EMAIL_TOKEN");
+  const account = Deno.env.get("CLOUDFLARE_ACCOUNT_ID");
+  if (!token || !account) return;
   const test = !(Deno.env.get("SUPABASE_URL") ?? "").includes(PROD_REF);
   const { subject, text, html } = contactEmail(c, test);
   try {
-    const res = await fetch("https://api.resend.com/emails", {
+    const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/email/sending/send`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": `contact-${id}` },
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        from: Deno.env.get("CONTACT_EMAIL_FROM") || CONTACT_EMAIL_FROM,
-        to: [Deno.env.get("CONTACT_EMAIL_TO") || CONTACT_EMAIL_TO],
+        from: { address: Deno.env.get("CONTACT_EMAIL_FROM") || CONTACT_EMAIL_FROM, name: "AskLocker contact form" },
+        to: Deno.env.get("CONTACT_EMAIL_TO") || CONTACT_EMAIL_TO,
         subject,
         text,
         html,
       }),
       signal: AbortSignal.timeout(10_000),
     });
-    // Resend's answer names the problem (an unverified domain, a bad key),
-    // never the message itself.
-    if (!res.ok) console.error("[contact] email not sent:", res.status, (await res.text()).slice(0, 300));
+    if (!res.ok) {
+      // Cloudflare's answer names the problem by code, never the message:
+      // 10208 is the free plan refusing an address that is not a verified
+      // destination (set CONTACT_EMAIL_TO), 10101-10105 the token.
+      const body = await res.json().catch(() => null) as { errors?: { code?: number; message?: string }[] } | null;
+      const errors = (body?.errors ?? []).map((e) => `${e.code} ${e.message}`).join("; ");
+      console.error("[contact] email not sent:", res.status, errors);
+    }
   } catch (err) {
     console.error("[contact] email not sent:", err instanceof Error ? err.message : String(err));
   }
@@ -106,7 +116,7 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
-    const { data: id, error } = await supabase.rpc("submit_contact_request", {
+    const { error } = await supabase.rpc("submit_contact_request", {
       p_stream: checked.stream,
       p_topic: checked.topic,
       p_message: checked.message,
@@ -123,7 +133,7 @@ Deno.serve(async (req) => {
       console.error("[contact] submit_contact_request failed:", error.code, error.message);
       return json(500, { error: TRY_AGAIN });
     }
-    afterResponse(emailTeam(String(id), checked));
+    afterResponse(emailTeam(checked));
     return json(200, { status: "sent" });
   } catch (err) {
     console.error("[contact] failed:", err instanceof Error ? err.message : String(err));

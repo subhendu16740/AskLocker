@@ -448,7 +448,7 @@ npx supabase@latest secrets set OCR_SPACE_API_KEY=... --project-ref <ref>
 npx supabase@latest secrets set ANTHROPIC_API_KEY=... --project-ref <ref>   # Claude answers first; a key per project
 npx supabase@latest secrets set GMAIL_CLIENT_ID=... GMAIL_CLIENT_SECRET=... GMAIL_TOKEN_KEY=... GMAIL_RETURN_ORIGINS=... --project-ref <ref>
 npx supabase@latest secrets set RAZORPAY_KEY_ID=... RAZORPAY_KEY_SECRET=... RAZORPAY_WEBHOOK_SECRET=... --project-ref <ref>   # test keys on DEV
-npx supabase@latest secrets set RESEND_API_KEY=...    --project-ref <ref>   # emails contact form messages to support@
+npx supabase@latest secrets set CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_EMAIL_TOKEN=... CONTACT_EMAIL_TO=... --project-ref <ref>   # emails contact form messages
 
 # Capture the live schema (see Database — the migration gap)
 npx supabase@latest db dump --db-url "postgresql://..." -f 010_live_schema.sql
@@ -548,8 +548,11 @@ on DEV), `RAZORPAY_WEBHOOK_SECRET` (the secret typed into Razorpay's
 webhook settings) and, optionally, `RAZORPAY_CURRENCIES` (`INR` unless set;
 `INR,USD` once international payments are on in Razorpay). Without the two
 keys a project takes no payments and Family Plus says "Coming soon". For the contact
-form's email, `RESEND_API_KEY` (076; without it messages are stored and
-not emailed). For
+form's email, `CLOUDFLARE_EMAIL_TOKEN` (an API token that may send email)
+with `CLOUDFLARE_ACCOUNT_ID`, and `CONTACT_EMAIL_TO` (076; without the
+token messages are stored and not emailed; the account id alone does not
+turn on Cloudflare's search vectors, which need `CLOUDFLARE_AI_TOKEN`
+too). For
 notifications in the Android app, `FCM_SERVICE_ACCOUNT`: the Firebase
 project's service-account key file, as JSON or base64 (075; without it
 Android phones get nothing and Web Push is unaffected)
@@ -3283,19 +3286,22 @@ where it does not.
   (`insert into public.contact_recipients (user_id) select id from
   auth.users where email = '<email>' on conflict do nothing;`). Nobody on
   it, and messages are only in the table (Table editor) and the email.
-- **And emailed to support@asklocker.com** (the owner's ask, 8 December
-  2026), through Resend, once `RESEND_API_KEY` is set on the project
-  (`CONTACT_EMAIL_TO` sends elsewhere, `CONTACT_EMAIL_FROM` changes the
-  sender, `contact@asklocker.com` unless set). The subject is the stream
-  and topic (`[DEV]` first on DEV), the body the message and the number
-  with a wa.me link that opens a chat (`contactEmail()`). It goes after the
-  answer, so it never slows the form; without the key nothing is emailed,
-  and a failed email is logged (`[contact] email not sent`) while the
-  message stays stored. Resend sends only from a verified domain:
-  asklocker.com is verified in Resend, whose records (DKIM at
-  `resend._domainkey`, SPF and MX on `send.`) sit beside Cloudflare Email
-  Routing's, which keep receiving support@. Free: 3,000 emails a month,
-  100 a day. The privacy policy names Resend.
+- **And emailed to the support inbox** (the owner's ask, 8 December
+  2026), through Cloudflare Email Service's REST API (the same Cloudflare
+  account that runs the site and receives support@; Resend was tried
+  first and dropped the same day), once `CLOUDFLARE_EMAIL_TOKEN` and
+  `CLOUDFLARE_ACCOUNT_ID` are set on the project. On Cloudflare's free
+  plan it sends only to a verified destination address, free and outside
+  every sending limit, so `CONTACT_EMAIL_TO` names the inbox support@
+  forwards to (support@asklocker.com when unset, which the free plan
+  refuses with code 10208). It sends from `contact@asklocker.com`
+  (`CONTACT_EMAIL_FROM` changes it), a domain Email Routing already has.
+  The subject is the stream and topic (`[DEV]` first on DEV), the body the
+  message and the number with a wa.me link that opens a chat
+  (`contactEmail()`). It goes after the answer, so it never slows the form;
+  without the token nothing is emailed, and a failed email is logged
+  (`[contact] email not sent`, with Cloudflare's codes) while the message
+  stays stored. The privacy policy says Cloudflare carries them.
 - **Order**: 076 on DEV and PROD first, then the function (merging to
   `dev` and `main` deploys it), then the site. A site before the function
   sends to a 404, which the form shows as "Couldn't send that".
@@ -3603,8 +3609,8 @@ where it does not.
   [The contact form](#the-contact-form--a-message-from-anyone-answered-on-whatsapp-076)):
   for anyone, with the public key. Checks the message
   (`_shared/contact.ts`) and stores it through `submit_contact_request()`.
-  Emails it to support@asklocker.com through Resend once `RESEND_API_KEY`
-  is set.
+  Emails it to the support inbox through Cloudflare Email Service once
+  `CLOUDFLARE_EMAIL_TOKEN` is set.
   200 `sent` (a bot, the hidden field filled, is thanked and nothing kept),
   400 `invalid` with the field, 429 `limit`, 503 `needs_migration`.
 - **`gmail-connect`**, **`gmail-callback`**, **`gmail-scan`**,
