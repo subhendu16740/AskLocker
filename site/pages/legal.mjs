@@ -2,10 +2,13 @@
 // review, the Play Store and India's IT Rules ask for, in the privacy page's
 // design (pages/privacy.mjs). Their words are `terms`, `refunds` and
 // `contact` in content.mjs. Written to dist/<name>.html, which Cloudflare
-// Pages serves at /<name>. Plain HTML, no script, so they open anywhere.
+// Pages serves at /<name>. Plain HTML that opens anywhere; /contact adds its
+// form (pages/contact-form.mjs), which its own script shows, above the email
+// details, which stay as the other way to reach us.
 
 import { contact, refunds, terms } from '../content.mjs';
 import { abs, esc, linkify, orgAndSite, page } from '../lib/html.mjs';
+import { contactForm } from './contact-form.mjs';
 import { policyDate } from './privacy.mjs';
 
 export const LEGAL_PAGES = [terms, refunds, contact];
@@ -33,12 +36,21 @@ export function legalText(doc) {
   ].join('\n');
 }
 
-export function legalPage(doc, { indexable, hasFilms }) {
+/**
+ * form: { endpoint, publicKey } for /contact's form, from the build's
+ * Supabase project; without them the page is the email details alone.
+ */
+export function legalPage(doc, { indexable, hasFilms, form = null }) {
+  const formHtml = doc.path === '/contact' && form
+    ? contactForm({ ...form, replyWorkingDays: doc.replyWorkingDays })
+    : '';
+  const intro = formHtml && doc.introWithForm ? doc.introWithForm : doc.intro;
   const body = `<div class="wrap watch narrow">
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/">AskLocker</a> › ${esc(doc.title)}</nav>
 <h1>${esc(doc.title)}</h1>
 <p class="caption">Last updated ${policyDate(doc.updated)}</p>
-<p class="lead">${linkify(doc.intro)}</p>
+<p class="lead">${linkify(intro)}</p>
+${formHtml}
 ${doc.sections.map(part).join('\n')}
 </div>`;
   const url = abs(doc.path);

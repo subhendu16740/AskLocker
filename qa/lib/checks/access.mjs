@@ -112,6 +112,15 @@ function gmailCallbackJudge({ status, data }) {
 // nothing — so that is a skip, like the Gmail probes before 026.
 const missingTable = (error) => !!error && (['PGRST205', '42P01'].includes(String(error.code))
   || /could not find the table|does not exist/i.test(String(error.message ?? '')));
+// The contact page's form ships with migration 076 and the contact function:
+// skipped until each is on DEV.
+const contactJudge = (expect) => (outcome) => ((missingTable(outcome.error) || String(outcome.error?.code) === 'PGRST202')
+  ? ['skipped', 'migration 076 is not applied to DEV yet']
+  : judge(expect, outcome));
+const contactFnJudge = (check) => ({ status, data }) => {
+  if (status === 404 && !data?.status) return ['skipped', 'contact is not deployed to DEV yet'];
+  return check(status, data);
+};
 const feedbackJudge = (expect) => (outcome) => (missingTable(outcome.error)
   ? ['skipped', 'migration 027 is not applied to DEV yet']
   : judge(expect, outcome));
@@ -1235,6 +1244,25 @@ export async function runAccessChecks(cfg, { a, b, anon, vaultA, vaultB, docsA }
     ['B', "share A's passport by link", shareJudge('refused'), onShares(() => b.client.rpc('create_document_share', { p_family_id: A.family, p_document_id: passport.id, p_days: 30 }))],
     ['B', "turn off account A's link", shareJudge('refused', true), onShareA(() => b.client.rpc('revoke_document_share', { p_share_id: shareA.id }))],
     ['B', 'open a link through the database (server-only)', shareJudge('refused'), onShares(() => b.client.rpc('open_document_share', { p_token_hash: '0'.repeat(64) }))],
+
+    // The contact form (076): what people send is the server's alone. Nobody
+    // reads it, puts themselves on the list told about it, or stores one but
+    // the contact function. The function itself is tried without storing
+    // anything: a bad number is refused, and a bot (the hidden field filled)
+    // is thanked and ignored, so no run sends the team a notification.
+    ['anon', 'read what people sent through the contact form', contactJudge('refused-or-empty'), () => anon.client.from('contact_requests').select('id, whatsapp').limit(5)],
+    ['B', 'read what people sent through the contact form', contactJudge('refused-or-empty'), () => b.client.from('contact_requests').select('id, whatsapp').limit(5)],
+    ['anon', 'store a contact message directly', contactJudge('refused'), () => anon.client.from('contact_requests').insert({ stream: 'family', topic: 'QA', whatsapp: '+919999999999', sender_key: 'q'.repeat(32) })],
+    ['B', 'see who is told about contact messages', contactJudge('refused-or-empty'), () => b.client.from('contact_recipients').select('user_id')],
+    ['B', 'put itself on the list told about contact messages', contactJudge('refused'), () => b.client.from('contact_recipients').insert({ user_id: b.user.id })],
+    ['anon', 'store a contact message through the database (server-only)', contactJudge('refused'), rpc(anon, 'submit_contact_request', { p_stream: 'family', p_topic: 'QA', p_message: null, p_whatsapp: '+919999999999', p_sender_key: 'q'.repeat(32) })],
+    ['B', 'delete old contact messages (server-only)', contactJudge('refused'), rpc(b, 'tidy_contact_requests', {})],
+    ['anon', 'send the contact form a number that is not one', contactFnJudge((status, data) => (status === 400 && data?.field === 'whatsapp'
+      ? ['pass', 'HTTP 400: whatsapp']
+      : ['fail', `HTTP ${status}: ${JSON.stringify(data).slice(0, 160)}`])), fn(anon, 'contact', { stream: 'family', topic: 'plans', whatsapp: '12345' })],
+    ['anon', 'send the contact form as a bot (the hidden field filled)', contactFnJudge((status, data) => (status === 200 && data?.status === 'sent'
+      ? ['pass', 'HTTP 200: thanked, nothing kept']
+      : ['fail', `HTTP ${status}: ${JSON.stringify(data).slice(0, 160)}`])), fn(anon, 'contact', { stream: 'business', topic: 'demo', whatsapp: '9876543210', company_site: 'https://qa.example' })],
 
     // Invitations (037): only the person asked answers, only an admin of the
     // family withdraws, only the server asks, and only the family sees them.

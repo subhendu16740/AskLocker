@@ -1686,6 +1686,50 @@ await test('the terms, refunds and contact pages say what AskLocker does, with t
   }
 });
 
+await test('the contact page\'s form offers each stream\'s topics and Other, and checks a WhatsApp number as the server does', async () => {
+  // /contact's form (site/pages/contact-form.mjs) and the contact function
+  // share one list and one set of rules (_shared/contact.ts, migration 076).
+  const { CONTACT_STREAMS, CONTACT_TOPICS, checkContact, normaliseWhatsApp, contactEmail } = await import('../../supabase/functions/_shared/contact.ts');
+  const { LEGAL_PAGES, legalPage } = await import('../../site/pages/legal.mjs');
+  assert.deepEqual(CONTACT_STREAMS.map((s) => s.id), ['family', 'business']);
+  for (const [stream, topics] of Object.entries(CONTACT_TOPICS)) {
+    assert.equal(topics.at(-1).id, 'other', `${stream}'s topics end with Other`);
+    assert.equal(new Set(topics.map((t) => t.id)).size, topics.length, `${stream}'s topic ids are unique`);
+    for (const t of topics) assert.ok(t.label.length <= 60 && t.hint.length <= 40, `${stream} › ${t.label} is short`);
+  }
+  for (const [input, want] of [
+    ['98765 43210', '+919876543210'], ['09876543210', '+919876543210'], ['919876543210', '+919876543210'],
+    ['+91 98765-43210', '+919876543210'], ['0091 9876543210', '+919876543210'], ['+1 (415) 555-0123', '+14155550123'],
+    ['+44 7700 900123', '+447700900123'], ['12345', null], ['5876543210', null], ['+91 12345 67890', null], ['', null], [null, null],
+  ]) assert.equal(normaliseWhatsApp(input), want, `WhatsApp ${JSON.stringify(input)}`);
+  // What the server keeps always fits 076's CHECK.
+  assert.ok(/^\+[1-9][0-9]{7,14}$/.test(normaliseWhatsApp('9876543210')));
+  assert.deepEqual(checkContact({ stream: 'family', topic: 'other', whatsapp: '9876543210' }), { ok: false, field: 'message', error: 'Tell us a little about it.' });
+  assert.equal(checkContact({ stream: 'business', topic: 'start', whatsapp: '9876543210' }).field, 'topic', "a family topic is not a business's");
+  const sent = checkContact({ stream: 'business', topic: 'demo', whatsapp: '98765 43210', message: '  ' });
+  assert.ok(sent.ok && sent.topic === 'A demo' && sent.message === null && sent.whatsapp === '+919876543210' && !sent.trap);
+  assert.ok(checkContact({ stream: 'family', topic: 'plans', whatsapp: '9876543210', company_site: 'x' }).trap, 'the hidden field marks a bot');
+  assert.ok(checkContact({ stream: 'family', topic: 'plans', whatsapp: '9876543210', message: 'x'.repeat(2001) }).field === 'message');
+  // The email the team gets: the topic as its subject, a chat link, nothing unescaped.
+  const mail = contactEmail({ stream: 'family', topic: 'Plans and payment', message: '<b>Refund</b> & help', whatsapp: '+919876543210' });
+  assert.equal(mail.subject, 'Contact form: Family · Plans and payment');
+  assert.ok(mail.text.includes('<b>Refund</b> & help') && mail.text.includes('https://wa.me/919876543210'));
+  assert.ok(mail.html.includes('&lt;b&gt;Refund&lt;/b&gt; &amp; help') && !mail.html.includes('<b>Refund'), 'the message is escaped in the email');
+  assert.ok(mail.html.includes('href="https://wa.me/919876543210"'));
+  assert.equal(contactEmail({ stream: 'business', topic: 'A demo', message: null, whatsapp: '+14155550123' }, true).subject, '[DEV] Contact form: Business · A demo');
+
+  const contact = LEGAL_PAGES.find((d) => d.path === '/contact');
+  const html = legalPage(contact, { indexable: true, hasFilms: false, form: { endpoint: 'https://example.supabase.co/functions/v1/contact', publicKey: 'public-key' } });
+  assert.ok(html.includes('id="contact-form"') && / hidden data-endpoint="https:\/\/example\.supabase\.co\/functions\/v1\/contact"/.test(html), 'the form is drawn hidden, with its address, for its script to show');
+  for (const topics of Object.values(CONTACT_TOPICS)) for (const t of topics) assert.ok(html.includes(`data-topic="${t.id}"`) && html.includes(t.label), `the form offers ${t.label}`);
+  assert.ok(html.indexOf('id="contact-form"') < html.indexOf('>Support<'), 'the form comes first, the email details after it');
+  assert.ok(html.includes('mailto:support@asklocker.com'), 'the email stays on the page');
+  const words = html.replace(/<(script|style)[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]+>/g, ' ').toLowerCase();
+  for (const claim of ['100% private', 'only you can see', 'nothing is kept', 'secure', 'safe']) assert.ok(!words.includes(claim), `the form promises "${claim}"`);
+  const plain = legalPage(contact, { indexable: true, hasFilms: false });
+  assert.ok(!plain.includes('contact-form'), 'without a project to send to, the page is the email details alone');
+});
+
 // ─── The public site (site/): asklocker.com's landing page and films ──────
 // The landing page took over asklocker.com/, where Google's redirect sign-in
 // comes back with ?code=. Its forwarder must hand that, and the app's own
@@ -2145,4 +2189,4 @@ if (failures.length) {
   console.error(`\n${failures.length} self-test(s) failed, ${passed} passed.`);
   process.exit(1);
 }
-console.log(`✓ ${passed} self-tests passed — matchers, judge, run-time PDF, metadata, ticket codes, text cleaning, Gmail rules and token sealing, kinship and the family tree, emergency card checks, web push, Android notifications, plan limits, questions each month, limits against abuse, business papers, categories and plan words, Razorpay signatures, numbers in digits, sources the answer used, Claude's requests in Groq's shape, search-vector providers and budget, the agreement's words, the privacy policy, the public site, end-to-end encryption's core, questions and budget.`);
+console.log(`✓ ${passed} self-tests passed — matchers, judge, run-time PDF, metadata, ticket codes, text cleaning, Gmail rules and token sealing, kinship and the family tree, emergency card checks, web push, Android notifications, plan limits, questions each month, limits against abuse, business papers, categories and plan words, Razorpay signatures, numbers in digits, sources the answer used, Claude's requests in Groq's shape, search-vector providers and budget, the agreement's words, the privacy policy, the contact form, the public site, end-to-end encryption's core, questions and budget.`);

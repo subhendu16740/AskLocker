@@ -196,7 +196,11 @@ Four things will mislead you if you assume otherwise:
    key, and a person's keys can be made only where `e2e_config` allows it:
    see the same section; 075's Android phones are their owner's
    `push_subscriptions` rows too, saved only through `save_fcm_token` (from
-   `auth.uid()`)).
+   `auth.uid()`); 076's contact messages, `contact_requests`, and who is
+   told of them, `contact_recipients`, are the server's alone — stored only
+   by `submit_contact_request()`, service role only, from the `contact`
+   function: see
+   [The contact form](#the-contact-form--a-message-from-anyone-answered-on-whatsapp-076)).
    **A new writable
    column needs its own `GRANT` in a migration.** Nobody joins a family
    without saying yes: only an admin asks a person in, through the
@@ -428,6 +432,7 @@ npx supabase@latest functions deploy link-account     --project-ref <ref>
 npx supabase@latest functions deploy delete-account   --project-ref <ref>
 npx supabase@latest functions deploy push             --project-ref <ref>   # reminders on devices; makes its own keys
 npx supabase@latest functions deploy share            --project-ref <ref>   # opens a share link, for anyone who has it
+npx supabase@latest functions deploy contact          --project-ref <ref>   # the contact page's form, for anyone
 npx supabase@latest functions deploy plans            --project-ref <ref>   # when Family Plus ends: the removal after 30 days
 npx supabase@latest functions deploy payments         --project-ref <ref>   # paying for Family Plus: Razorpay orders and checks
 npx supabase@latest functions deploy reembed-index    --project-ref <ref>
@@ -443,6 +448,7 @@ npx supabase@latest secrets set OCR_SPACE_API_KEY=... --project-ref <ref>
 npx supabase@latest secrets set ANTHROPIC_API_KEY=... --project-ref <ref>   # Claude answers first; a key per project
 npx supabase@latest secrets set GMAIL_CLIENT_ID=... GMAIL_CLIENT_SECRET=... GMAIL_TOKEN_KEY=... GMAIL_RETURN_ORIGINS=... --project-ref <ref>
 npx supabase@latest secrets set RAZORPAY_KEY_ID=... RAZORPAY_KEY_SECRET=... RAZORPAY_WEBHOOK_SECRET=... --project-ref <ref>   # test keys on DEV
+npx supabase@latest secrets set RESEND_API_KEY=...    --project-ref <ref>   # emails contact form messages to support@
 
 # Capture the live schema (see Database — the migration gap)
 npx supabase@latest db dump --db-url "postgresql://..." -f 010_live_schema.sql
@@ -541,7 +547,9 @@ API keys: **test keys on DEV, live keys on PROD only** — QA fails a live key
 on DEV), `RAZORPAY_WEBHOOK_SECRET` (the secret typed into Razorpay's
 webhook settings) and, optionally, `RAZORPAY_CURRENCIES` (`INR` unless set;
 `INR,USD` once international payments are on in Razorpay). Without the two
-keys a project takes no payments and Family Plus says "Coming soon". For
+keys a project takes no payments and Family Plus says "Coming soon". For the contact
+form's email, `RESEND_API_KEY` (076; without it messages are stored and
+not emailed). For
 notifications in the Android app, `FCM_SERVICE_ACCOUNT`: the Firebase
 project's service-account key file, as JSON or base64 (075; without it
 Android phones get nothing and Web Push is unaffected)
@@ -1045,7 +1053,7 @@ tabs. `(tabs)` is a layout group, so routes are `/home`, `/search`, `/upload`.
 | `speech-text.ts` | `toSpeech()`: strips markdown and spells out ID numbers before they are read aloud — and a number named as one ("train number 16782", "PNR: 4512", "PIN 751001", "नंबर 16782") digit by digit, from its digits; the screen keeps the digits |
 | `voice-languages.ts` | The language picker list and the few phrases the app itself says, per language |
 | `storage.ts` | Key-value cache: localStorage on web, AsyncStorage on native |
-| `database.types.ts` | Generated Supabase types, current to 075 (070's, 071's, 073's, 074's and 075's functions added by hand, and 075's `push_subscriptions.kind`) (030, 052, 055, 058, 059, 061, 063 and 072 changed nothing in them, nor did 065, whose one function only the Edge Functions call, nor 066 and 067, numbers and function bodies; 049's, 050's, 051's, 053's, 054's, 056's, 057's, 060's, 062's, 064's, 068's and 069's added by hand). Regenerate after every migration and re-append the hand-written block at the bottom (see the typecheck note) |
+| `database.types.ts` | Generated Supabase types, current to 075 (070's, 071's, 073's, 074's and 075's functions added by hand, and 075's `push_subscriptions.kind`) (030, 052, 055, 058, 059, 061, 063 and 072 changed nothing in them, nor did 065 or 076, whose functions only the Edge Functions call, nor 066 and 067, numbers and function bodies; 049's, 050's, 051's, 053's, 054's, 056's, 057's, 060's, 062's, 064's, 068's and 069's added by hand). Regenerate after every migration and re-append the hand-written block at the bottom (see the typecheck note) |
 
 ---
 
@@ -1123,7 +1131,8 @@ Supabase, cloud-hosted. Three layers:
   question_usage, daily_usage, scratch_notes, agreement_versions,
   user_agreements, vault_question_usage, user_keys, e2e_config,
   locked_vaults, vault_keys, vault_key_grants, sealed_documents,
-  key_device_requests, key_unlocks, sealed_vault_items.
+  key_device_requests, key_unlocks, sealed_vault_items, contact_requests,
+  contact_recipients.
   RLS enabled.
 - **Layer 2 (private)** — one isolated schema per family (`family_<short_uuid>`)
   holding documents, document_metadata, document_chunks, expiry_alerts,
@@ -3239,6 +3248,62 @@ where it does not.
   cross-origin isolated (`public/_headers`); never the app's pages, where
   isolation would break Google's and Razorpay's windows.
 
+### The contact form — a message from anyone, answered on WhatsApp (076)
+
+- **asklocker.com/contact opens with a form** (the owner's ask, 8 December
+  2026), and the email details stay under it as the other way in. Three
+  screens: Family or Business; what it is about (each stream's topics, and
+  Other); a message (needed only for Other) and a WhatsApp number to reply
+  on. Then Send. `site/pages/contact-form.mjs` draws it; the topics and the
+  checks are `_shared/contact.ts`, which the page, the function and the
+  self-test share. It is drawn hidden and its own script shows it, so a
+  browser without scripts sees the email details and nothing broken; a
+  build without `EXPO_PUBLIC_SUPABASE_URL` and the public key draws no
+  form, and the build says so. Business turns it teal.
+- **The `contact` function stores it** (deployed with the JWT check: the
+  page sends the public key, as the share page does). A number is checked
+  as the person would write it: a 10-digit Indian mobile needs no +91,
+  anything else needs its country code (`normaliseWhatsApp()`). A hidden
+  field a person never sees catches bots: filled, the function thanks them
+  and keeps nothing. The sender's internet address is never stored, only an
+  HMAC of it under the function's service-role key (`sender_key`), so the
+  database can count a sender's messages without anyone working the address
+  out.
+- **The database keeps the limits** (`submit_contact_request()`, service
+  role only): 5 messages a day from one sender (HINT `contact_limit`), 200
+  a day in all (`contact_busy`). Messages, and the notifications that carry
+  them, are deleted after 180 days (`tidy_contact_requests()`, pg_cron at
+  03:41 UTC). The privacy policy says both.
+- **The team reads them in the app.** Each message is a `contact`
+  notification, in their own personal vault, for everyone in
+  `contact_recipients`: the stream and topic as its title, the message and
+  "Reply on WhatsApp: +91…" as its line, so it reaches their phones and
+  browsers like any notification (034, 075). The list starts empty: after
+  applying 076, the owner adds themselves on each project
+  (`insert into public.contact_recipients (user_id) select id from
+  auth.users where email = '<email>' on conflict do nothing;`). Nobody on
+  it, and messages are only in the table (Table editor) and the email.
+- **And emailed to support@asklocker.com** (the owner's ask, 8 December
+  2026), through Resend, once `RESEND_API_KEY` is set on the project
+  (`CONTACT_EMAIL_TO` sends elsewhere, `CONTACT_EMAIL_FROM` changes the
+  sender, `contact@asklocker.com` unless set). The subject is the stream
+  and topic (`[DEV]` first on DEV), the body the message and the number
+  with a wa.me link that opens a chat (`contactEmail()`). It goes after the
+  answer, so it never slows the form; without the key nothing is emailed,
+  and a failed email is logged (`[contact] email not sent`) while the
+  message stays stored. Resend sends only from a verified domain:
+  asklocker.com is verified in Resend, whose records (DKIM at
+  `resend._domainkey`, SPF and MX on `send.`) sit beside Cloudflare Email
+  Routing's, which keep receiving support@. Free: 3,000 emails a month,
+  100 a day. The privacy policy names Resend.
+- **Order**: 076 on DEV and PROD first, then the function (merging to
+  `dev` and `main` deploys it), then the site. A site before the function
+  sends to a 404, which the form shows as "Couldn't send that".
+- **QA** probes that no client reads the messages or the list, adds itself
+  to the list, or calls the two functions, and that the function refuses a
+  bad number and thanks a bot without storing it, so no run notifies the
+  team. Skipped until 076 and the function are on DEV.
+
 ### Edge Functions load supabase-js at one version
 
 - Every function imports `https://esm.sh/@supabase/supabase-js@2.117.2`, the
@@ -3534,6 +3599,14 @@ where it does not.
   for the other kind's action; before 057 a business goes 051's way); see
   [Deleting your account](#deleting-your-account--at-once-nothing-kept-029-030).
   503 `needs_migration` where 029 is not applied.
+- **`contact`** — the contact page's form (076; see
+  [The contact form](#the-contact-form--a-message-from-anyone-answered-on-whatsapp-076)):
+  for anyone, with the public key. Checks the message
+  (`_shared/contact.ts`) and stores it through `submit_contact_request()`.
+  Emails it to support@asklocker.com through Resend once `RESEND_API_KEY`
+  is set.
+  200 `sent` (a bot, the hidden field filled, is thanked and nothing kept),
+  400 `invalid` with the field, 429 `limit`, 503 `needs_migration`.
 - **`gmail-connect`**, **`gmail-callback`**, **`gmail-scan`**,
   **`gmail-import`** — Gmail import; see [below](#gmail-import--your-own-mailbox-your-tick-026).
   `gmail-import` answers 409 `vault_locked` for a locked vault (071), whose
