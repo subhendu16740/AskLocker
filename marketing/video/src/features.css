@@ -181,3 +181,13 @@
   -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent); mask-image: linear-gradient(to bottom, #000 82%, transparent); }
 .fp-text { font: 400 19px/1.65 var(--ui); color: #4B5563; text-align: justify; hyphens: auto; }
 .fp-text p { margin: 0 0 14px; }
+
+/* ─── Find it (src/findit.js): the haystack ──────────────────────────────── */
+.hs { position: absolute; left: 28px; right: 28px; top: 540px; height: 1340px; }
+.hs-count { display: flex; align-items: center; justify-content: center; gap: 14px; width: max-content; margin: 0 auto 28px;
+  padding: 16px 32px; border-radius: 999px; background: #fff; font: 500 32px/1 var(--ui);
+  box-shadow: 0 24px 50px -20px rgba(21, 32, 54, 0.4), 0 2px 6px rgba(21, 32, 54, 0.06); }
+.hs-count b { font: 700 56px/1 var(--display); font-variant-numeric: tabular-nums; min-width: 3.6ch; text-align: right; }
+.hs-wall { display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 18px 14px; }
+.hs-chip { display: inline-flex; align-items: center; gap: 10px; padding: 14px 18px; background: #fff; border-radius: 14px;
+  border: 1px solid #E5E7EB; box-shadow: 0 14px 30px -14px rgba(21, 32, 54, 0.35); font: 400 26px/1.2 var(--ui); color: #374151; white-space: nowrap; }

@@ -12,6 +12,8 @@
 #                                         (tools/everyday.sh)
 #   marketing/<family|business>/fine-print/<key>/  one long document explained, its
 #                                         short and posters (tools/fineprint.sh)
+#   marketing/find-it/<me|family|business>/  the generic one, its short and posters
+#                                         (tools/findit.sh)
 #   marketing/nri/films/                  asklocker-nri-<16x9|9x16>[-short].mp4 (the family film told from abroad)
 #   marketing/languages/<family|business>/  asklocker-<film>-16x9-<language>.mp4
 #                                         (tools/languages.sh; only added to, never emptied,
@@ -35,14 +37,16 @@
 # A sector's starts sector-; its files go to business/sectors/ under its name.
 # An everyday moment's starts everyday-; its files go to <family|business>/
 # everyday/ under its name, by its theme in src/everyday.js. A fine-print
-# short's starts fineprint-, and goes to <family|business>/fine-print/.
+# short's starts fineprint-, and goes to <family|business>/fine-print/. A
+# Find it short's starts findit-, and goes to find-it/, all three together.
 # The films go with music only (tools/mux.sh also writes -sfx-only ones);
 # the shorts and reels go both ways, for posting with a platform's own music.
 # Each folder is replaced whole, so it holds exactly what out/ has now
 # (languages/ only added to, and each folder's README kept).
 # usage: tools/publish.sh             everything
 #        tools/publish.sh everyday    the everyday moments alone, and
-#        tools/publish.sh fineprint   the fine-print shorts alone (on a machine
+#        tools/publish.sh fineprint   the fine-print shorts alone, and
+#        tools/publish.sh findit      the Find it shorts alone (on a machine
 #                                     whose out/ holds only those)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -51,11 +55,13 @@ DEST=..
 # One folder per everyday moment (tools/everyday.sh) or fine-print short
 # (tools/fineprint.sh): its short both ways and its posters, under family/ or
 # business/ by its theme. The folders are replaced whole, each set's README kept.
-# askset <set> <its export in src/<set>.js> <folder>
+# askset <set> <its export in src/<set>.js> <folder> [one folder for every theme]
 askset() {
-  local set=$1 name=$2 dir=$3 themes
+  local set=$1 name=$2 dir=$3 flat=${4:-} themes
   themes=$(node -e "import('./src/$set.js').then((m) => { for (const [k, e] of Object.entries(m.$name)) console.log(k, e.theme); })")
-  for a in family business; do
+  local roots=(family business)
+  [ -n "$flat" ] && roots=(.)
+  for a in "${roots[@]}"; do
     mkdir -p "$DEST/$a/$dir"
     find "$DEST/$a/$dir" -mindepth 1 -maxdepth 1 -type d -exec rm -rf {} +
   done
@@ -63,6 +69,7 @@ askset() {
   while read -r key theme; do
     f="out/asklocker-feature-$set-$key-9x16.mp4"
     [ -e "$f" ] || continue
+    [ -n "$flat" ] && theme=.
     d="$DEST/$theme/$dir/$key"
     mkdir -p "$d"
     cp "$f" "$d/asklocker-$key-9x16.mp4"
@@ -72,15 +79,17 @@ askset() {
       [ -e "$p" ] && cp "$p" "$d/asklocker-$key-$size.png"
     done
   done <<< "$themes"
-  for a in family business; do
-    echo "$a/$dir: $(find "$DEST/$a/$dir" -type f ! -name README.md | wc -l) files, $(du -sh "$DEST/$a/$dir" | cut -f1)"
+  for a in "${roots[@]}"; do
+    echo "${a#./}/$dir: $(find "$DEST/$a/$dir" -type f ! -name README.md | wc -l) files, $(du -sh "$DEST/$a/$dir" | cut -f1)"
   done
 }
 everyday() { askset everyday EVERYDAY everyday; }
 fineprint() { askset fineprint FINEPRINT fine-print; }
+findit() { askset findit FINDIT find-it flat; }
 case "${1:-}" in
   everyday) everyday; exit 0 ;;
   fineprint) fineprint; exit 0 ;;
+  findit) findit; exit 0 ;;
 esac
 HOLD=$DEST/on-hold
 L=$HOLD/launch
@@ -119,13 +128,13 @@ done
 for f in out/asklocker-feature-*-9x16*.mp4; do
   [ -e "$f" ] || continue
   launched "$f" && continue
-  [[ $f == *-feature-sector-* || $f == *-feature-everyday-* || $f == *-feature-fineprint-* ]] && continue # a profession's, an everyday moment's or a fine-print short: below
+  [[ $f == *-feature-sector-* || $f == *-feature-everyday-* || $f == *-feature-fineprint-* || $f == *-feature-findit-* ]] && continue # a profession's, an everyday moment's or a fine-print short: below
   read -r a name <<< "$(audience "${f#out/asklocker-feature-}")"
   cp "$f" "$DEST/$a/shorts/asklocker-$a-$name"
 done
 for f in out/posters/asklocker-*.png; do
   [ -e "$f" ] || continue
-  [[ $f == */asklocker-privacy-* || $f == */asklocker-locked-* || $f == */asklocker-why-* || $f == */asklocker-sector-* || $f == */asklocker-everyday-* || $f == */asklocker-fineprint-* ]] && continue
+  [[ $f == */asklocker-privacy-* || $f == */asklocker-locked-* || $f == */asklocker-why-* || $f == */asklocker-sector-* || $f == */asklocker-everyday-* || $f == */asklocker-fineprint-* || $f == */asklocker-findit-* ]] && continue
   launched "$f" && continue
   read -r a name <<< "$(audience "${f#out/posters/asklocker-}")"
   cp "$f" "$DEST/$a/posters/asklocker-$a-$name"
@@ -183,6 +192,7 @@ done
 
 everyday
 fineprint
+findit
 
 # The why films (tools/why.sh), by name: they can be posted today.
 for story in founder:we-built-asklocker family:a-family-vault business:a-business-vault; do

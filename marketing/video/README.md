@@ -159,7 +159,8 @@ Rendered files go to `out/`, which is not committed; `tools/publish.sh` copies
 the finished films, shorts and posters into `marketing/family/` and
 `marketing/business/`, each profession's set into `marketing/business/sectors/`,
 each everyday moment into `marketing/<family|business>/everyday/`, each
-fine-print short into `marketing/<family|business>/fine-print/`,
+fine-print short into `marketing/<family|business>/fine-print/`, the Find it
+shorts into `marketing/find-it/`,
 the NRI film into `marketing/nri/`, the films in India's languages into
 `marketing/languages/`, the why films into `marketing/why-asklocker/`, and the
 privacy film and the launch set into `marketing/on-hold/`, which are (see
@@ -205,6 +206,7 @@ node tools/render.mjs --film features --feature ask --portrait      # one short,
 ./tools/sectors.sh                    # each profession's short, posters and pamphlet (src/sectors.js)
 ./tools/everyday.sh                   # each everyday moment's short and posters (src/everyday.js)
 ./tools/fineprint.sh                  # each fine-print short and its posters (src/fineprint.js)
+./tools/findit.sh                     # the Find it shorts and their posters (src/findit.js)
 ./tools/publish.sh                    # out/ -> every folder in marketing/ (the map: marketing/README.md)
 ```
 
@@ -812,6 +814,33 @@ is what AskLocker does. Nothing needs a paid plan. Never rendered with
 ./tools/fineprint.sh                  # all twelve: short with and without music, two posters each
 ./tools/fineprint.sh cover gst        # some of them
 ./tools/publish.sh fineprint          # -> marketing/<family|business>/fine-print/<key>/ alone
+```
+
+## Find it
+
+The generic one (the owner's ask, 11 December 2026): the feeling of "I need
+someone to find me this, from everything I have", for one person, a family
+and a business.
+
+Each short (`?film=features&feature=findit-<key>`) opens on the haystack
+(`hayHtml()`, `hayPlay()`): file names as phones and downloads name them
+flood in over the phone while a counter runs to the number in the why
+line, then fly apart. The how says what AskLocker asks of you, "Add them
+once", since it searches what you add and nothing else. Then the phone
+pushes in until the screen fills the frame (`fillFrame()`), and three
+questions are answered one after another, each from a different document:
+each question has its own copy of Ask (`m1`, `m2`, `m3`, the family or
+business Ask screen with its ids renamed), and New question (+) moves to the
+next, as it clears the chat in the app. Back out for the callout (what it
+takes to add them) and the end card. About 32 seconds each. The posters show
+the first answer and the callout.
+
+`src/findit.js` holds every word and every file name on the wall.
+
+```bash
+./tools/findit.sh                     # all three: short with and without music, two posters each
+./tools/findit.sh family              # one of them
+./tools/publish.sh findit             # -> marketing/find-it/<me|family|business>/ alone
 ```
 
 ## In India's languages

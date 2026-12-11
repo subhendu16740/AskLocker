@@ -276,6 +276,14 @@ export function everydayCallout({ icon: ic, label: l, items }, theme, quiet = 'A
     <div class="co-quiet">${quiet}</div></div>`;
 }
 
+/** A Find it short's callout (src/findit.js): what it takes, and then the asking. */
+export function finditCallout(items, theme) {
+  const c = theme === 'business' ? TEAL : NAVY;
+  return `<div class="callout" id="co-f" style="width:420px">${label('upload', 'Add them once')}
+    ${items.map(([text, i]) => check(text, i, c)).join('')}
+    <div class="co-quiet">Then ask in plain words, and get the answer with the document it came from.</div></div>`;
+}
+
 export const CALLOUTS = {
   ask: () => `<div class="callout" id="co-f" style="width:360px">${label('file-text', 'Where the answer came from')}
     <div class="co-row"><span class="co-k">Document</span><span class="co-v sm">${STORY.scanFile}</span></div>

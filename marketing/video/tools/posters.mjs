@@ -39,9 +39,10 @@ const scale = Number(opt('scale', 1));
 const at = opt('at', null);
 const launch = args.includes('--launch');
 // A profession's (sector-<key>, src/sectors.js), an everyday short's
-// (everyday-<key>, src/everyday.js) and a fine-print short's (fineprint-<key>,
-// src/fineprint.js) are checked by the page itself.
-for (const f of features) if (!ALL.includes(f) && !/^(sector|everyday|fineprint)-/.test(f)) throw new Error(`No feature "${f}": one of ${ALL.join(', ')}, or sector-, everyday- or fineprint-<key>`);
+// (everyday-<key>, src/everyday.js), a fine-print short's (fineprint-<key>,
+// src/fineprint.js) and a Find it short's (findit-<key>, src/findit.js) are
+// checked by the page itself.
+for (const f of features) if (!ALL.includes(f) && !/^(sector|everyday|fineprint|findit)-/.test(f)) throw new Error(`No feature "${f}": one of ${ALL.join(', ')}, or sector-, everyday-, fineprint- or findit-<key>`);
 
 // ─── Static server: module scripts do not load from file:// ───────────────
 const TYPES = {

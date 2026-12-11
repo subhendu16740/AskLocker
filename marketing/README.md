@@ -9,6 +9,8 @@ business and SPECIMEN papers, so all of it can be shared publicly.
 
 | Folder | What is in it | Use it for | Post now? |
 |---|---|---|---|
+| [`find-it/`](find-it/) | **Find it**, the generic one: a flood of file names, then three questions answered in a row, for one person, a family and a business. A 9:16 short (about 32 s, with and without music) and two posters each | Lead with these: the pinned post, Reels, Shorts, Status, LinkedIn | Yes |
+| [`ideas/`](ideas/) | **Use cases and marketing ideas**: the "find me this" questions people ask, five series to post, ideas to make next, the calendar, hooks, and how to know what works | Planning what to post | — |
 | [`family/films/`](family/films/) | The family film, 2:15 and a 1:11 short, 16:9 and 9:16 | YouTube, the website, LinkedIn (16:9); Reels, Shorts, WhatsApp Status (9:16) | After Gmail is verified, or a cut without it (below) |
 | [`family/shorts/`](family/shorts/) | One feature each, 14–21 s, 9:16, with music and without (`-sfx-only`) | Reels, YouTube Shorts, WhatsApp Status | Yes |
 | [`family/posters/`](family/posters/) | One feature each, 1:1 and 16:9 | Instagram and WhatsApp (1:1); LinkedIn, X, slides (16:9) | Yes |

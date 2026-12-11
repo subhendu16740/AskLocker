@@ -23,11 +23,12 @@ import * as FAM from './family-screens.js';
 import * as BUS from './business-screens.js';
 import {
   documentScreen, vaultsScreen, appLockScreen, sheetTagScreen, sheetAskScreen, DOCS, SHEET_Q, SALES, CALLOUTS, NAVY, TEAL,
-  sectorCallout, everydayCallout,
+  sectorCallout, everydayCallout, finditCallout,
 } from './feature-screens.js';
 import { SECTORS } from './sectors.js';
 import { EVERYDAY } from './everyday.js';
 import { FINEPRINT, FINE_LINES } from './fineprint.js';
+import { FINDIT } from './findit.js';
 import { VOICE_LINES, voiceSubtitles } from './voice-lines.js';
 import { VOICES } from './voices.js';
 import { askSetup, askTurn, fitScroll, pulse, glow, snapPhoto, saveAndView, shareSetup, sharePlay } from './kit.js';
@@ -766,6 +767,127 @@ for (const [key, E] of Object.entries(FINEPRINT)) {
   };
 }
 
+// ─── Find it (src/findit.js): findit-<key> ──────────────────────────────
+// The generic one: a haystack of file names, then three questions answered
+// one after another, each from a different document. Each question has its
+// own copy of Ask (m1, m2, m3), and New question (+) moves to the next, as
+// it clears the chat in the app. The phone fills the frame for all three.
+for (const [key, E] of Object.entries(FINDIT)) {
+  const biz = E.theme === 'business';
+  const M = E.turns.map((_, i) => `m${i + 1}`);
+  FEATURES[`findit-${key}`] = {
+    theme: E.theme, kicker: E.kicker, icon: E.icon, endLine: E.end,
+    why: E.why, how: E.how, head: E.head, line: E.line,
+    time: biz ? '10:14' : '9:41', first: 'scr-m1',
+    screens: () => E.turns.map((turn, i) => (biz ? BUS : FAM).askScreen(turn)
+      .replace('id="scr-ask"', `id="scr-${M[i]}"`).replace(/id="ask-/g, `id="${M[i]}-`)).join(''),
+    coY: 600,
+    calloutHtml: () => finditCallout(E.add, E.theme),
+    start: 3.4,
+    overlay: () => hayHtml(E),
+    intro: () => hayPlay(E),
+    setup() {
+      const c = M.map((p, i) => askSetup(p, `scr-${p}`, E.turns[i].q));
+      return { c, P: M.map((p) => at(`#${p}-new`)) };
+    },
+    play(t, { c, P }) {
+      if (!PORTRAIT) {
+        const ans = askTurn('m1', t, c[0]);
+        return { how: t, callout: ans + 0.8, hero: ans + 2.6, end: ans + 5.0 };
+      }
+      // Once the how has been read, the phone fills the frame.
+      const back = fillFrame('#scr-m1', t + 1.4);
+      let s = t + 2.4;
+      let first = 0;
+      M.forEach((p, i) => {
+        if (i > 0) {
+          tap(s, P[i - 1], { press: `#${M[i - 1]}-new` });
+          nav(`scr-${M[i - 1]}`, `scr-${p}`, s + 0.12, 'fade', 0.25);
+          s += 0.55;
+        }
+        const ans = askTurn(p, s, c[i], { type: 1.4, think: 1.0 });
+        if (!i) first = ans;
+        s = ans + 2.4;
+      });
+      const z = back(s - 0.2);
+      return { how: t, callout: z + 0.1, hero: first + 1.0, end: z + 3.2 };
+    },
+  };
+}
+
+/** An element's box on the stage, in the stage's own pixels. */
+function stageBox(sel) {
+  const stage = $('#stage').getBoundingClientRect();
+  const k = W / stage.width;
+  const r = (typeof sel === 'string' ? $(sel) : sel).getBoundingClientRect();
+  return { l: (r.left - stage.left) * k, t: (r.top - stage.top) * k, r: (r.right - stage.left) * k, b: (r.bottom - stage.top) * k };
+}
+
+/** Pushes in until the screen fills the frame, from its header to the box you type in. Returns back(t), which goes back and returns when it is back. */
+function fillFrame(scr, t) {
+  const top = stageBox(`${scr} .v4-bar`).t;
+  const bottom = stageBox(`${scr} .ask-inputbar`).b;
+  const sc = stageBox(scr);
+  const ph = stageBox('#phone');
+  const [x0, y0, s0] = PHONE;
+  const z = Math.min((W - 24) / (sc.r - sc.l), (H - 40) / (bottom - top));
+  const dx = (sc.l + sc.r) / 2 - (ph.l + ph.r) / 2;
+  const dy = (top + bottom) / 2 - (ph.t + ph.b) / 2;
+  tl.to('#t-f .wh-how', { autoAlpha: 0, y: -20, duration: 0.3, ease: 'power2.in' }, t - 0.1);
+  phoneTo(t, [W / 2 - dx * z, H / 2 - dy * z, s0 * z], 0.85);
+  return (b) => {
+    phoneTo(b, [x0, y0, s0], 0.8);
+    cue(b, 'whoosh-soft');
+    return b + 0.8;
+  };
+}
+
+/** A small, repeatable shuffle: the same haystack every frame and every render. */
+function seeded(n) {
+  let x = n;
+  return () => {
+    x = (x * 1103515245 + 12345) % 2147483648;
+    return x / 2147483648;
+  };
+}
+
+/** The haystack: file names as phones and downloads name them, and a counter. */
+function hayHtml({ names, theme }) {
+  const kind = (n) => (/\.(xlsx|csv)$/i.test(n) ? ['grid', '#16A34A'] : /\.(jpe?g|png|heic)$/i.test(n) ? ['image', '#2563EB'] : ['file-text', '#DC2626']);
+  const tone = theme === 'business' ? TEAL : NAVY;
+  const chips = names.map((n) => {
+    const [ic, c] = kind(n);
+    return `<div class="hs-chip">${icon(ic, 22, c, 2.2)}<span>${n}</span></div>`;
+  }).join('');
+  return `<div class="hs" id="hs"><div class="hs-count" id="hs-count" style="color:${tone}">${icon('folder', 34, tone, 2.4)}<b id="hs-n">0</b><span>files</span></div>
+    <div class="hs-wall">${chips}</div></div>`;
+}
+
+/** It floods in over the phone while the why is read, the counter runs, and it scatters. */
+function hayPlay({ files }) {
+  const chips = $$('#hs .hs-chip');
+  const rnd = seeded(11);
+  chips.forEach((ch) => gsap.set(ch, { rotation: rnd() * 6 - 3 }));
+  const order = chips.map((ch, i) => [rnd(), i]).sort((a, b) => a[0] - b[0]).map(([, i]) => i);
+  gsap.set([...chips, '#hs-count'], { autoAlpha: 0 });
+  tl.fromTo('#hs-count', { autoAlpha: 0, y: 20, scale: 0.9 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.4, ...IR }, 0.45);
+  order.forEach((i, k) => tl.fromTo(chips[i], { autoAlpha: 0, scale: 0.7, y: 24 }, { autoAlpha: 1, scale: 1, y: 0, duration: 0.32, ease: 'back.out(1.8)', ...IR }, 0.55 + k * (1.7 / chips.length)));
+  cue(0.55, 'process', { dur: 1.7 });
+  const n = { v: 0 };
+  const el = $('#hs-n');
+  tl.to(n, { v: files, duration: 2.1, ease: 'power2.out', onUpdate: () => { el.textContent = Math.round(n.v).toLocaleString('en-IN'); } }, 0.55);
+  // Out they fly, away from the middle, and the phone is there.
+  const mid = [W / 2, 1180];
+  chips.forEach((ch) => {
+    const b = stageBox(ch);
+    const dx = (b.l + b.r) / 2 - mid[0];
+    const dy = (b.t + b.b) / 2 - mid[1];
+    tl.to(ch, { x: dx * 0.9, y: dy * 0.9 + 40, autoAlpha: 0, duration: 0.45, ease: 'power2.in' }, 2.95 + rnd() * 0.12);
+  });
+  tl.to('#hs-count', { autoAlpha: 0, y: -24, duration: 0.3, ease: 'power2.in' }, 2.95);
+  cue(2.95, 'whoosh');
+}
+
 /** The page that scrolls past: a sheet of fine print, with a second behind it. */
 function paperHtml({ title, sub, pages }, theme) {
   const [c, bg] = theme === 'business' ? ['#B7791F', 'rgba(183,121,31,0.12)'] : ['#D4807B', 'rgba(212,128,123,0.14)'];
@@ -883,7 +1005,7 @@ const NAME = new URLSearchParams(location.search).get('feature') || 'ask';
 const F = FEATURES[NAME];
 if (!F) throw new Error(`No feature "${NAME}": one of ${Object.keys(FEATURES).join(', ')}`);
 if (LAUNCH && NAME.startsWith('sector-')) throw new Error("The professions' shorts say today's claims: render them without --launch");
-if (LAUNCH && /^(everyday|fineprint)-/.test(NAME)) throw new Error("The everyday and fine-print shorts say today's claims: render them without --launch");
+if (LAUNCH && /^(everyday|fineprint|findit)-/.test(NAME)) throw new Error("The everyday, fine-print and Find it shorts say today's claims: render them without --launch");
 const BIZ = F.theme === 'business';
 
 // *stars* mark a poster headline's emphasis, as rich() does a why's.
