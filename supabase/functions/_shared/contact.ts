@@ -116,3 +116,47 @@ export function contactEmail(
     `<p>Reply on WhatsApp: <a href="${chat}">${escapeHtml(c.whatsapp)}</a></p>`;
   return { subject, text, html };
 }
+
+/** The app's feedback topics (src/app/settings/feedback.tsx), as the email names them. */
+const FEEDBACK_TOPICS: Record<string, string> = {
+  problem: "Something isn't working",
+  idea: 'An idea',
+  question: 'A question',
+  other: 'Something else',
+};
+
+/**
+ * The email the team gets for one message sent from the app's Feedback
+ * screen (migration 077): the topic as its subject, the message, who sent
+ * it and from which app. Replying goes to the sender (Reply-To).
+ */
+export function feedbackEmail(
+  f: {
+    topic: string | null;
+    message: string;
+    app_version: string | null;
+    platform: string | null;
+    created_at: string;
+    sender_email: string | null;
+    sender_name: string | null;
+  },
+  test = false,
+): { subject: string; text: string; html: string; replyTo: string | null } {
+  const topic = (f.topic && FEEDBACK_TOPICS[f.topic]) || 'Feedback';
+  const subject = `${test ? '[DEV] ' : ''}App feedback: ${topic}`;
+  const who = f.sender_name && f.sender_email
+    ? `${f.sender_name} <${f.sender_email}>`
+    : f.sender_email ?? f.sender_name ?? 'An account that has since been deleted';
+  const app = [f.platform, f.app_version].filter(Boolean).join(', ');
+  const when = new Date(f.created_at).toLocaleString('en-IN', {
+    timeZone: 'Asia/Kolkata', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit',
+  });
+  const lines = [`From: ${who}`, app ? `App: ${app}` : null, `Sent: ${when} India time`].filter(Boolean) as string[];
+  const text = `${topic}\n\n${f.message}\n\n${lines.join('\n')}\n${f.sender_email ? '\nReply to this email to answer them.\n' : ''}`;
+  const html =
+    `<p><b>${escapeHtml(topic)}</b></p>` +
+    `<p style="white-space:pre-wrap">${escapeHtml(f.message)}</p>` +
+    `<p>${lines.map(escapeHtml).join('<br>')}</p>` +
+    (f.sender_email ? '<p>Reply to this email to answer them.</p>' : '');
+  return { subject, text, html, replyTo: f.sender_email };
+}

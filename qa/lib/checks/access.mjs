@@ -121,6 +121,10 @@ const contactFnJudge = (check) => ({ status, data }) => {
   if (status === 404 && !data?.status) return ['skipped', 'contact is not deployed to DEV yet'];
   return check(status, data);
 };
+// Feedback by email ships with migration 077: skipped until it is on DEV.
+const feedbackMailJudge = (expect) => (outcome) => (String(outcome.error?.code) === 'PGRST202'
+  ? ['skipped', 'migration 077 is not applied to DEV yet']
+  : judge(expect, outcome));
 const feedbackJudge = (expect) => (outcome) => (missingTable(outcome.error)
   ? ['skipped', 'migration 027 is not applied to DEV yet']
   : judge(expect, outcome));
@@ -1263,6 +1267,20 @@ export async function runAccessChecks(cfg, { a, b, anon, vaultA, vaultB, docsA }
     ['anon', 'send the contact form as a bot (the hidden field filled)', contactFnJudge((status, data) => (status === 200 && data?.status === 'sent'
       ? ['pass', 'HTTP 200: thanked, nothing kept']
       : ['fail', `HTTP ${status}: ${JSON.stringify(data).slice(0, 160)}`])), fn(anon, 'contact', { stream: 'business', topic: 'demo', whatsapp: '9876543210', company_site: 'https://qa.example' })],
+    // Feedback by email (077): the server's alone. No client claims feedback
+    // to email, marks it sent or asks the database to send it, and the
+    // contact function's feedback action answers counts, never a message.
+    ['B', 'read feedback waiting to be emailed (server-only)', feedbackMailJudge('refused'), rpc(b, 'claim_feedback_emails', { p_limit: 1 })],
+    ['anon', 'mark feedback as emailed (server-only)', feedbackMailJudge('refused'), rpc(anon, 'mark_feedback_emailed', { p_ids: [] })],
+    ['B', 'ask the database to email feedback (server-only)', feedbackMailJudge('refused'), rpc(b, 'feedback_email_sweep', {})],
+    ['anon', 'read feedback through the contact function', contactFnJudge((status, data) => {
+      if (status === 400 && data?.status === 'invalid') return ['skipped', 'the contact function on DEV is older than 077'];
+      if (status === 503 && data?.status === 'needs_migration') return ['skipped', 'migration 077 is not applied to DEV yet'];
+      const keys = Object.keys(data ?? {});
+      return status === 200 && keys.every((k) => ['status', 'sent', 'failed'].includes(k))
+        ? ['pass', `HTTP 200: counts only (${JSON.stringify(data)})`]
+        : ['fail', `HTTP ${status}: ${JSON.stringify(data).slice(0, 160)}`];
+    }), fn(anon, 'contact', { action: 'feedback' })],
 
     // Invitations (037): only the person asked answers, only an admin of the
     // family withdraws, only the server asks, and only the family sees them.

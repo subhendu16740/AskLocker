@@ -200,7 +200,11 @@ Four things will mislead you if you assume otherwise:
    told of them, `contact_recipients`, are the server's alone — stored only
    by `submit_contact_request()`, service role only, from the `contact`
    function: see
-   [The contact form](#the-contact-form--a-message-from-anyone-answered-on-whatsapp-076)).
+   [The contact form](#the-contact-form--a-message-from-anyone-answered-on-whatsapp-076);
+   077's record of which feedback was emailed, `feedback.emailed_at` and
+   `email_claimed_at`, is the server's alone, written only by
+   `claim_feedback_emails()` and `mark_feedback_emailed()`, service role
+   only).
    **A new writable
    column needs its own `GRANT` in a migration.** Nobody joins a family
    without saying yes: only an admin asks a person in, through the
@@ -1056,7 +1060,7 @@ tabs. `(tabs)` is a layout group, so routes are `/home`, `/search`, `/upload`.
 | `speech-text.ts` | `toSpeech()`: strips markdown and spells out ID numbers before they are read aloud — and a number named as one ("train number 16782", "PNR: 4512", "PIN 751001", "नंबर 16782") digit by digit, from its digits; the screen keeps the digits |
 | `voice-languages.ts` | The language picker list and the few phrases the app itself says, per language |
 | `storage.ts` | Key-value cache: localStorage on web, AsyncStorage on native |
-| `database.types.ts` | Generated Supabase types, current to 075 (070's, 071's, 073's, 074's and 075's functions added by hand, and 075's `push_subscriptions.kind`) (030, 052, 055, 058, 059, 061, 063 and 072 changed nothing in them, nor did 065 or 076, whose functions only the Edge Functions call, nor 066 and 067, numbers and function bodies; 049's, 050's, 051's, 053's, 054's, 056's, 057's, 060's, 062's, 064's, 068's and 069's added by hand). Regenerate after every migration and re-append the hand-written block at the bottom (see the typecheck note) |
+| `database.types.ts` | Generated Supabase types, current to 075 (070's, 071's, 073's, 074's and 075's functions added by hand, and 075's `push_subscriptions.kind`) (030, 052, 055, 058, 059, 061, 063 and 072 changed nothing in them, nor did 065, 076 or 077, whose functions only the Edge Functions call (077's two `feedback` columns added by hand), nor 066 and 067, numbers and function bodies; 049's, 050's, 051's, 053's, 054's, 056's, 057's, 060's, 062's, 064's, 068's and 069's added by hand). Regenerate after every migration and re-append the hand-written block at the bottom (see the typecheck note) |
 
 ---
 
@@ -1337,7 +1341,9 @@ where it does not.
   them. Before 027 it is kept on the device (`preferences.tsx`'s fallback).
 - **Feedback** goes to `public.feedback`: INSERT on four columns for
   `authenticated`, the sender defaulted from `auth.uid()` and checked by the
-  policy, and no SELECT for any client — the team reads it in the dashboard.
+  policy, and no SELECT for any client — the team reads it in the dashboard,
+  and since 077 in the support inbox: each row is emailed, Reply-To the
+  sender (see [The contact form](#the-contact-form--a-message-from-anyone-answered-on-whatsapp-076)).
   Before 027 the app says feedback is not switched on yet.
 - **Storage** is one table, a row for each vault (the owner's ask, 18
   October 2026, when the screen read as too wordy): its name and plan, what
@@ -3302,13 +3308,33 @@ where it does not.
   without the token nothing is emailed, and a failed email is logged
   (`[contact] email not sent`, with Cloudflare's codes) while the message
   stays stored. The privacy policy says Cloudflare carries them.
+- **The app's Feedback is emailed the same way** (077, the owner's ask,
+  9 December 2026). A trigger on `public.feedback` asks the contact
+  function to send (`{ action: "feedback" }`, through pg_net at
+  `push_config`'s address, 034), and pg_cron asks again every 15 minutes
+  while anything waits (`feedback_email_sweep()`), so an email the first
+  call missed goes later. The function claims what is waiting
+  (`claim_feedback_emails()`: not yet emailed, three days at most, each
+  row held ten minutes while one is sent, with the sender's name and
+  email) and records what it sent (`mark_feedback_emailed()`); both are
+  service role only. The email (`feedbackEmail()`) has the topic as its
+  subject ("App feedback: An idea", `[DEV]` first on DEV), the message,
+  who sent it, the app and when, with Reply-To the sender, so answering
+  from the inbox reaches them. The action reads nothing else from the
+  request and sends only rows not yet emailed, to the team's own inbox,
+  so calling it more often sends nothing more; it answers counts. The
+  trigger never stops a row from being saved. 077 marked feedback older
+  than a day as emailed, so nothing old was sent. Without the token
+  nothing is claimed and rows wait, three days at most.
 - **Order**: 076 on DEV and PROD first, then the function (merging to
   `dev` and `main` deploys it), then the site. A site before the function
   sends to a 404, which the form shows as "Couldn't send that".
 - **QA** probes that no client reads the messages or the list, adds itself
   to the list, or calls the two functions, and that the function refuses a
   bad number and thanks a bot without storing it, so no run notifies the
-  team. Skipped until 076 and the function are on DEV.
+  team. Skipped until 076 and the function are on DEV. For 077, that no
+  client claims, marks or asks for feedback emails, and that the feedback
+  action answers counts, never a message; skipped until 077 is on DEV.
 
 ### Edge Functions load supabase-js at one version
 
@@ -3610,7 +3636,9 @@ where it does not.
   for anyone, with the public key. Checks the message
   (`_shared/contact.ts`) and stores it through `submit_contact_request()`.
   Emails it to the support inbox through Cloudflare Email Service once
-  `CLOUDFLARE_EMAIL_TOKEN` is set.
+  `CLOUDFLARE_EMAIL_TOKEN` is set. `{ action: "feedback" }` emails the
+  app's Feedback not yet emailed (077; the database calls it), and answers
+  counts only.
   200 `sent` (a bot, the hidden field filled, is thanked and nothing kept),
   400 `invalid` with the field, 429 `limit`, 503 `needs_migration`.
 - **`gmail-connect`**, **`gmail-callback`**, **`gmail-scan`**,
