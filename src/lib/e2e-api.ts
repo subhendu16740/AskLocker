@@ -440,3 +440,75 @@ export async function fetchPaidBills(familyId: string): Promise<Map<string, stri
   }
   return new Map(((data ?? []) as { document_id: string; paid_on: string }[]).map((r) => [r.document_id, r.paid_on]));
 }
+
+// ─── A person's keys in their Google account, and a vault's key at invitation (078) ───
+
+export interface AccountKeyUnlockRow {
+  /** AskLocker's part of the key, base64url. The other part is in the person's Google account. */
+  serverPart: string;
+  sealedIdentity: string;
+  identityVersion: number;
+}
+
+/** The caller's own row; null when there is none, or where 078 is missing. */
+export async function fetchAccountKeyUnlock(): Promise<AccountKeyUnlockRow | null> {
+  const { data, error } = await (supabase as any)
+    .from('account_key_unlocks')
+    .select('server_part, sealed_identity, identity_version')
+    .maybeSingle();
+  if (error) {
+    if (isMissingMigration(error)) return null;
+    throw error;
+  }
+  if (!data) return null;
+  return { serverPart: data.server_part, sealedIdentity: data.sealed_identity, identityVersion: data.identity_version };
+}
+
+/** False where 078 is missing: the person's keys stay where they were. */
+export async function saveAccountKeyUnlockRpc(serverPart: string, sealedIdentity: string): Promise<boolean> {
+  const { error } = await (supabase as any).rpc('save_account_key_unlock', { p_server_part: serverPart, p_sealed_identity: sealedIdentity });
+  if (error) {
+    if (isMissingMigration(error)) return false;
+    throw error;
+  }
+  return true;
+}
+
+export async function removeAccountKeyUnlockRpc(): Promise<void> {
+  const { error } = await (supabase as any).rpc('remove_account_key_unlock');
+  if (error && !isMissingMigration(error)) throw error;
+}
+
+/** Someone invited to a locked vault who has keys, as an admin's app sees them. */
+export interface InvitedKeyHolder {
+  inviteId: string;
+  userId: string;
+  encryptPublic: string;
+  signPublic: string;
+  fingerprint: string | null;
+  identityVersion: number;
+  /** The versions already locked for them, waiting for their yes. */
+  versions: number[];
+  /** Here before with other keys: let back in after joining, not handed a key now. */
+  keysChanged: boolean;
+}
+
+/** Empty where 078 is missing, for anyone but an admin, and in a vault that is not locked. */
+export async function fetchInviteKeyStatus(familyId: string): Promise<InvitedKeyHolder[]> {
+  const { data, error } = await (supabase as any).rpc('vault_invite_key_status', { p_family_id: familyId });
+  if (error) return [];
+  return (Array.isArray(data) ? data : [])
+    .filter((r: Record<string, any>) => r?.user_id && r.encrypt_public && r.sign_public && r.identity_version)
+    .map((r: Record<string, any>) => ({
+      inviteId: r.invite_id, userId: r.user_id, encryptPublic: r.encrypt_public, signPublic: r.sign_public,
+      fingerprint: r.fingerprint ?? null, identityVersion: Number(r.identity_version),
+      versions: Array.isArray(r.versions) ? r.versions.map(Number) : [], keysChanged: Boolean(r.keys_changed),
+    }));
+}
+
+export async function grantInviteKeyRpc(familyId: string, version: number, memberId: string, identityVersion: number, grant: string): Promise<void> {
+  const { error } = await (supabase as any).rpc('grant_invite_key', {
+    p_family_id: familyId, p_version: version, p_member: memberId, p_identity_version: identityVersion, p_grant: grant,
+  });
+  if (error) throw error;
+}

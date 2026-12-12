@@ -23,6 +23,8 @@ export interface PhoneLockEntry {
 
 /** The ways a new device can get the keys. */
 export interface UnlockWays {
+  /** Their Google account holds its part of the key (078): one tap on Continue with Google. */
+  google: boolean;
   phoneLock: boolean;
   backupKey: boolean;
 }
@@ -34,10 +36,10 @@ export type KeysState =
   | { kind: 'unavailable' }
   /** No keys set up for this account yet: the app makes them, no screen needed. */
   | { kind: 'none' }
-  /** Set up, but not on this device: the phone lock, another device or the backup key brings them here. */
+  /** Set up, but not on this device: their Google account, the phone lock, another device or the backup key brings them here. */
   | { kind: 'locked'; server: ServerIdentity; ways: UnlockWays }
   /** Set up, and kept on this device. */
-  | { kind: 'ready'; server: ServerIdentity; phoneLocks: PhoneLockEntry[]; canHandOn: boolean }
+  | { kind: 'ready'; server: ServerIdentity; /** Kept in their Google account too (078). */ google: boolean; phoneLocks: PhoneLockEntry[]; canHandOn: boolean }
   /** This device keeps other keys than the account's. */
   | { kind: 'mismatch'; server: ServerIdentity; deviceFingerprint: string };
 
