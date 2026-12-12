@@ -4,20 +4,31 @@
 // this device has no keys yet, nobody has let them in yet, a member with new
 // keys waits for an admin to let them back in (or for this person to trust
 // them here, after comparing key IDs, 074), or their own older documents
-// are still readable.
+// are still readable. And the one tap that keeps a person's key in their own
+// Google account, or brings it to this device from there (078): "Continue
+// with Google", which is all a new phone needs.
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
+import { useAuth } from '../lib/auth';
+import { fetchLockingAllowed } from '../lib/e2e-api';
 import { useFamily } from '../lib/family-context';
 import { isProduction } from '../lib/environment';
+import { googleKeyAvailable, warmGoogleKey } from '../lib/google-key';
+import { accountKey, storageGet, storageSet } from '../lib/storage';
 import { usePreferences } from '../lib/preferences';
 import { vaultName } from '../lib/vaults';
 import { approveMember, lockedVaults, moveOlderDocuments, tendVault, trustMember, LockedVaultError } from '../lib/vault-lock';
-import { pendingDeviceRequests } from '../lib/vault-keys';
-import { Body, Card, CardTitle, Muted, PrimaryButton, SecondaryButton } from './settings-ui';
+import { continueWithGoogle, keysErrorText, loadKeysState, pendingDeviceRequests } from '../lib/vault-keys';
+import { Body, Card, CardTitle, Muted, PrimaryButton, SecondaryButton, Status } from './settings-ui';
+
+/** "Later" hides the offer to keep the key in Google for this long. */
+const LATER_MS = 7 * 24 * 60 * 60 * 1000;
 
 type Notice =
+  /** Continue with Google: 'open' brings the keys to this device, 'keep' saves them in the Google account. */
+  | { kind: 'google'; why: 'open' | 'keep' }
   | { kind: 'no_keys'; vault: string }
   | { kind: 'waiting'; vault: string }
   | { kind: 'approve'; familyId: string; vault: string; memberId: string; name: string; keyId: string; admin: boolean; newPhone: boolean }
@@ -30,17 +41,33 @@ export function keyIdText(keyId: string): string {
 }
 
 export function LockedVaultNotices({ style }: { style?: StyleProp<ViewStyle> }) {
+  const { user } = useAuth();
   const { families } = useFamily();
   const { documentLanguages } = usePreferences();
   const [notices, setNotices] = useState<Notice[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const userId = user?.id ?? null;
+  const email = user?.email ?? null;
 
   const look = useCallback(async () => {
     if (isProduction) return;
     const locked = await lockedVaults().catch(() => new Set<string>());
     const found: Notice[] = [];
     let keysHere = true;
+    // The person's Google account keeps their key, where this address can ask Google (078).
+    let openWithGoogle = false;
+    if (userId && email && googleKeyAvailable()) {
+      const state = await loadKeysState(userId).catch(() => null);
+      if (state?.kind === 'locked' && state.ways.google) {
+        openWithGoogle = true;
+        found.push({ kind: 'google', why: 'open' });
+      } else if (state?.kind === 'none' || (state?.kind === 'ready' && !state.google && state.canHandOn)) {
+        const later = Number(await storageGet(accountKey.googleKeyLater(userId)).catch(() => null)) || 0;
+        if (Date.now() - later > LATER_MS && (await fetchLockingAllowed().catch(() => false))) found.push({ kind: 'google', why: 'keep' });
+      }
+    }
     for (const f of families) {
       if (!locked.has(f.family_id)) continue;
       const name = vaultName(f.families);
@@ -61,20 +88,60 @@ export function LockedVaultNotices({ style }: { style?: StyleProp<ViewStyle> }) 
       } catch (err) {
         if (err instanceof LockedVaultError && err.code === 'no_keys_here') {
           keysHere = false;
-          found.push({ kind: 'no_keys', vault: name });
+          if (!openWithGoogle) found.push({ kind: 'no_keys', vault: name });
         }
       }
     }
     if (keysHere && (await pendingDeviceRequests().catch(() => [])).length) found.push({ kind: 'device' });
     setNotices(found);
-  }, [families]);
+  }, [families, userId, email]);
 
   useFocusEffect(useCallback(() => { look(); }, [look]));
+
+  // Google's script is loaded before the tap, so the tap can open Google's window at once.
+  const offersGoogle = notices.some((n) => n.kind === 'google');
+  useEffect(() => { if (offersGoogle) warmGoogleKey(); }, [offersGoogle]);
 
   if (!notices.length) return null;
   return (
     <View style={style}>
       {notices.map((n, i) => {
+        if (n.kind === 'google') {
+          return (
+            <Card key="google">
+              <CardTitle icon="key">{n.why === 'open' ? 'Open your locked vaults here' : 'Keep your vault key in your Google account'}</CardTitle>
+              <Body>
+                {n.why === 'open'
+                  ? 'Continue with Google to open them on this device.'
+                  : "It's there on any device you sign in to. Nothing to remember."}
+              </Body>
+              {problem && <Status kind="error">{problem}</Status>}
+              <PrimaryButton label="Continue with Google" icon="arrow-right" busy={busy === 'google'}
+                onPress={async () => {
+                  if (!userId || !email || busy) return;
+                  setBusy('google');
+                  setProblem(null);
+                  try {
+                    await continueWithGoogle(userId, email);
+                    await look();
+                  } catch (err) {
+                    setProblem(keysErrorText(err));
+                  } finally {
+                    setBusy(null);
+                  }
+                }} />
+              {n.why === 'open' ? (
+                <SecondaryButton label="Other ways" onPress={() => router.push('/settings/encryption' as any)} />
+              ) : (
+                <SecondaryButton label="Later"
+                  onPress={() => {
+                    if (userId) storageSet(accountKey.googleKeyLater(userId), String(Date.now())).catch(() => undefined);
+                    setNotices((list) => list.filter((x) => x.kind !== 'google'));
+                  }} />
+              )}
+            </Card>
+          );
+        }
         if (n.kind === 'no_keys') {
           return (
             <Card key={`k${i}`}>

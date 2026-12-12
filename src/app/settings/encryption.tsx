@@ -1,7 +1,10 @@
 // Settings › Security › Encryption keys — test builds only (locked vaults;
-// docs/end-to-end-encryption.md, "A person's keys"). The keys are made here
-// without a screen; this shows the ways back to them on a new device: the
-// phone's lock, another device, and an optional backup key.
+// docs/end-to-end-encryption.md, "A person's keys"). The keys are made
+// without a screen. Where this address can ask Google (078), one button does
+// everything: "Continue with Google" keeps the key in the person's own
+// Google account, or brings it to this device from there. The older ways (the
+// phone's lock, another device, an optional backup key) stay behind "Other
+// ways", and are all there is where Google cannot be asked.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, View, Text, StyleSheet, Platform } from 'react-native';
@@ -10,11 +13,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../lib/auth';
 import { isProduction } from '../../lib/environment';
 import { longDate } from '../../lib/dates';
+import { googleKeyAvailable, warmGoogleKey } from '../../lib/google-key';
 import {
-  addPhoneLock, approveDeviceRequest, checkRecoveryKey, deleteKeysEverywhere, ensureKeys, forgetKeysOnThisDevice,
-  forgetsKeysOnSignOut, keysErrorText, makeNewKeys, pendingDeviceRequests, phoneLockSupported, prepareBackupKey, prepareNewRecoveryKey,
-  removePhoneLock, setForgetKeysOnSignOut, startDeviceRequest, unlockWithPhoneLock, unlockWithRecoveryKey,
-  type DeviceRequest, type KeysState, type PendingDevice, type PreparedKeys,
+  addPhoneLock, approveDeviceRequest, checkRecoveryKey, continueWithGoogle, deleteKeysEverywhere, ensureKeys, forgetKeysOnThisDevice,
+  forgetsKeysOnSignOut, keysErrorText, loadKeysState, makeNewKeys, pendingDeviceRequests, phoneLockSupported, prepareBackupKey,
+  prepareNewRecoveryKey, removePhoneLock, setForgetKeysOnSignOut, startDeviceRequest, stopKeepingKeysInGoogle, unlockWithPhoneLock,
+  unlockWithRecoveryKey, type DeviceRequest, type KeysState, type PendingDevice, type PreparedKeys,
 } from '../../lib/vault-keys';
 import { ScreenHeader } from '../../components/screen-header';
 import {
@@ -66,19 +70,25 @@ export default function EncryptionKeysScreen() {
   const [waitingCode, setWaitingCode] = useState<string | null>(null);
   const [sharedComputer, setSharedComputer] = useState(false);
   const [pending, setPending] = useState<PendingDevice[]>([]);
+  const [otherWays, setOtherWays] = useState(false);
   const waitingRef = useRef<DeviceRequest | null>(null);
+  // This address can ask Google for the part of the key kept in the person's own Google account (078).
+  const email = user?.email ?? null;
+  const googleOk = googleKeyAvailable() && !!email;
 
   const refresh = useCallback(async () => {
     if (!userId) return;
     try {
-      setState(await ensureKeys(userId));
+      // With Google, the keys are made by "Continue with Google", so they go straight into the Google account.
+      setState(googleOk ? await loadKeysState(userId) : await ensureKeys(userId));
     } catch (err) {
       setNote({ kind: 'error', text: keysErrorText(err) });
     }
-  }, [userId]);
+  }, [userId, googleOk]);
 
   useFocusEffect(useCallback(() => {
     refresh();
+    warmGoogleKey();
     phoneLockSupported().then(setLockOk);
     if (userId) forgetsKeysOnSignOut(userId).then(setSharedComputer).catch(() => undefined);
   }, [refresh, userId]));
@@ -132,6 +142,23 @@ export default function EncryptionKeysScreen() {
     );
   }
 
+  // Google's window must open from the tap itself, so this goes straight to it.
+  const withGoogle = async (done: string) => {
+    if (!userId || !email || busy) return;
+    setBusy(true);
+    setNote(null);
+    try {
+      setState(await continueWithGoogle(userId, email));
+      setNote({ kind: 'ok', text: done });
+    } catch (err) {
+      // The Google account no longer opens the keys: show the other ways the message points to.
+      if (['google_part_gone', 'no_google_key'].includes((err as { code?: string })?.code ?? '')) setOtherWays(true);
+      setNote({ kind: 'error', text: keysErrorText(err) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const askOtherDevice = () => run(async () => {
     if (!userId) return;
     const req = await startDeviceRequest(userId);
@@ -163,6 +190,16 @@ export default function EncryptionKeysScreen() {
         {state === null && <Card><Muted>Checking your keys…</Muted></Card>}
         {state?.kind === 'unsupported' && <Card><Body>{state.reason}</Body></Card>}
         {state?.kind === 'unavailable' && <Card><Body>Encryption keys aren't switched on yet.</Body></Card>}
+
+        {/* No keys yet, and Google can keep them */}
+        {state?.kind === 'none' && googleOk && (
+          <Card>
+            <CardTitle icon="key">Set up your vault key</CardTitle>
+            <Body>It's kept in your Google account, so it's there on any device you sign in to. Nothing to remember.</Body>
+            <PrimaryButton label="Continue with Google" icon="arrow-right" busy={busy}
+              onPress={() => withGoogle('Done. Your key is set up.')} />
+          </Card>
+        )}
 
         {/* A backup key, shown once */}
         {showing && (
@@ -196,7 +233,17 @@ export default function EncryptionKeysScreen() {
         )}
 
         {/* Keys on the account, not on this device */}
-        {!showing && state?.kind === 'locked' && userId && (
+        {!showing && state?.kind === 'locked' && userId && googleOk && state.ways.google && !waiting && (
+          <Card>
+            <CardTitle icon="unlock">Open your vaults on this device</CardTitle>
+            <Body>Your key is in your Google account.</Body>
+            <PrimaryButton label="Continue with Google" icon="arrow-right" busy={busy}
+              onPress={() => withGoogle('Your key is on this device now.')} />
+            {!otherWays && <SecondaryButton label="Other ways" onPress={() => setOtherWays(true)} />}
+          </Card>
+        )}
+
+        {!showing && state?.kind === 'locked' && userId && (!(googleOk && state.ways.google) || otherWays || waiting) && (
           <>
             <Card>
               <CardTitle icon="unlock">Unlock this device</CardTitle>
@@ -284,6 +331,30 @@ export default function EncryptionKeysScreen() {
               <Muted>Set up {longDate(new Date(state.server.createdAt))}</Muted>
             </Card>
 
+            {googleOk && (
+              <Card>
+                <CardTitle icon="key">Your Google account</CardTitle>
+                {state.google ? (
+                  <>
+                    <Body>Your key is kept in your Google account. Sign in with Google on any device and it's there.</Body>
+                    {otherWays && <SecondaryButton label="Stop keeping it there" disabled={busy}
+                      onPress={() => run(async () => {
+                        if (!email) return;
+                        await stopKeepingKeysInGoogle(userId, email);
+                        setNote({ kind: 'ok', text: 'Done. Your key is only on your devices now.' });
+                        await refresh();
+                      })} />}
+                  </>
+                ) : (
+                  <>
+                    <Body>Keep your key in your Google account, so it's there on any device you sign in to.</Body>
+                    <PrimaryButton label="Continue with Google" icon="arrow-right" busy={busy} disabled={!state.canHandOn}
+                      onPress={() => withGoogle('Done. Your key is in your Google account.')} />
+                  </>
+                )}
+              </Card>
+            )}
+
             {pending.map((p) => (
               <Card key={p.id}>
                 <CardTitle icon="smartphone">{p.label ?? 'A new device'} wants your keys</CardTitle>
@@ -307,6 +378,11 @@ export default function EncryptionKeysScreen() {
               </Card>
             ))}
 
+            {googleOk && state.google && !otherWays && (
+              <SecondaryButton label="Other ways to keep your key" onPress={() => setOtherWays(true)} />
+            )}
+
+            {(!googleOk || !state.google || otherWays) && (<>
             <Card>
               <CardTitle icon="aperture">Your phone's lock</CardTitle>
               {state.phoneLocks.filter((l) => l.current).length ? (
@@ -361,10 +437,13 @@ export default function EncryptionKeysScreen() {
                 </>
               ) : null}
             </Card>
+            </>)}
 
             <Card>
               <CardTitle icon="smartphone">This device</CardTitle>
-              <Body>Forget the keys here. Your phone's lock, another device or your backup key brings them back.</Body>
+              <Body>{googleOk && state.google
+                ? 'Forget the keys here. Continue with Google brings them back.'
+                : "Forget the keys here. Your phone's lock, another device or your backup key brings them back."}</Body>
               <SecondaryButton label="Forget keys on this device" disabled={busy}
                 onPress={() => run(async () => { await forgetKeysOnThisDevice(userId); await refresh(); })} />
               <View style={styles.lockRow}>

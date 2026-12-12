@@ -7,12 +7,19 @@
 // and sealed with a key of this device's own that the browser will not hand
 // out either, so this device can lock them for a new phone, a passkey or a
 // backup key (handing them on). A new device gets them back by:
+//   * the person's Google account (078), the way for nearly everyone: the
+//     keys sealed with a key made of two parts, one in their own Google
+//     account (Drive's hidden app folder, google-key-drive.ts) and one with
+//     AskLocker (account_key_unlocks). One tap on "Continue with Google",
+//     and nothing to keep or remember; nothing is lost with a phone;
 //   * the phone's lock — a passkey that gives a key (WebAuthn PRF), synced
 //     by Google Password Manager or iCloud Keychain (key_unlocks, 071);
 //   * approving it from a device already signed in, the same six digits on
 //     both screens (key_device_requests, 071);
 //   * the backup (Recovery) Key, if one was saved.
-// Lose all three and the person makes new keys (replace_my_identity): the
+// The last three are for where the Google way cannot be used (an address
+// Google was not told about, a Google account with Drive switched off).
+// Lose every way and the person makes new keys (replace_my_identity): the
 // family lets them back in; their personal vault does not come back.
 //
 // Signing out keeps the keys on this device; "Forget keys on this device"
@@ -27,6 +34,7 @@ import {
   fromBase64Url,
   identityFingerprint,
   importIdentity,
+  keyFromAccountParts,
   keyFromPasskey,
   lockTextForPublicKey,
   newDeviceKey,
@@ -57,15 +65,23 @@ import {
   addKeyUnlockRpc,
   answerDeviceRequestRpc,
   cancelDeviceRequestRpc,
+  fetchAccountKeyUnlock,
   fetchKeyUnlocks,
   fetchMyDeviceRequests,
   offerDeviceNonceRpc,
+  removeAccountKeyUnlockRpc,
   removeKeyUnlockRpc,
   replaceMyIdentityRpc,
   requestDeviceKeysRpc,
   revealDeviceNonceRpc,
+  saveAccountKeyUnlockRpc,
   takeDeviceAnswerRpc,
 } from './e2e-api';
+import { projectRef } from './environment';
+import { forgetGoogleKeyToken, googleKeyToken } from './google-key';
+import {
+  GoogleKeyError, accountPartFileName, checkGoogleAccount, ensureAccountPart, readAccountParts, removeAccountParts,
+} from './google-key-drive';
 import { accountKey, deviceKey, storageGet, storageRemove, storageSet } from './storage';
 import type {
   DeviceRequest, KeysState, PendingDevice, PhoneLockEntry, PreparedKeys, ServerIdentity, UnlockWays,
@@ -242,12 +258,15 @@ export async function loadKeysState(userId: string): Promise<KeysState> {
   if (me === 'unavailable') return { kind: 'unavailable' };
   if (!me) return { kind: 'none' };
   const server = serverPart(me);
-  const [kept, unlocks] = await Promise.all([
+  const [kept, unlocks, account] = await Promise.all([
     readKept(userId).catch(() => null),
     fetchKeyUnlocks().catch(() => []),
+    fetchAccountKeyUnlock().catch(() => null),
   ]);
+  const google = account?.identityVersion === me.keyVersion;
   if (!kept) {
     const ways: UnlockWays = {
+      google,
       phoneLock: unlocks.some((u) => u.identityVersion === me.keyVersion),
       backupKey: server.hasBackup,
     };
@@ -257,7 +276,7 @@ export async function loadKeysState(userId: string): Promise<KeysState> {
   const devicePrint = await identityFingerprint(await publicIdentity(kept.identity));
   if (devicePrint !== me.fingerprint) return { kind: 'mismatch', server, deviceFingerprint: devicePrint };
   opened.set(userId, kept.identity);
-  return { kind: 'ready', server, phoneLocks: phoneLocksFrom(unlocks, me.keyVersion), canHandOn: Boolean(kept.deviceKey && kept.kept) };
+  return { kind: 'ready', server, google, phoneLocks: phoneLocksFrom(unlocks, me.keyVersion), canHandOn: Boolean(kept.deviceKey && kept.kept) };
 }
 
 /** Make this person's keys, here, with no screen: the account gets the public parts. */
@@ -313,6 +332,78 @@ export async function prepareNewRecoveryKey(userId: string, oldTyped: string): P
   const recoveryKey = await newRecoveryKey();
   const backup = await sealIdentity(identity, recoveryKey, userId);
   return { recoveryKey, fingerprint: me.fingerprint, commit: () => updateMyIdentityBackup(backup) };
+}
+
+// ─── The person's Google account (078) ───────────────────────────
+
+/** Seals the keys this device keeps with the two-part key, and saves AskLocker's part and the sealed keys. */
+async function saveToGoogle(userId: string, token: string): Promise<void> {
+  const identity = await handOnIdentity(userId);
+  const me = await myIdentityOrThrow();
+  await checkIsMine(me, identity);
+  const googlePart = await ensureAccountPart(token, accountPartFileName(projectRef, userId), userId, toBase64Url(newSalt(32)));
+  const serverPart = newSalt(32);
+  const key = await keyFromAccountParts(fromBase64Url(googlePart), serverPart);
+  const sealed = await sealIdentityWithKey(identity, key, context.accountUnlock(userId));
+  if (!(await saveAccountKeyUnlockRpc(toBase64Url(serverPart), sealed))) {
+    throw new VaultKeysError('unavailable', "Keeping your key in your Google account isn't switched on yet.");
+  }
+}
+
+/** Puts the account's keys on this device, from the part in the person's Google account and AskLocker's. */
+async function openWithGoogle(userId: string, token: string): Promise<void> {
+  const me = await myIdentityOrThrow();
+  const row = await fetchAccountKeyUnlock();
+  if (!row || row.identityVersion !== me.keyVersion) {
+    throw new VaultKeysError('no_google_key', "Your key isn't in your Google account yet. Use another way below.");
+  }
+  const parts = await readAccountParts(token, accountPartFileName(projectRef, userId), userId);
+  if (!parts.length) {
+    throw new VaultKeysError('google_part_gone', "Your key is no longer in your Google account. Use another way below, or make new keys.");
+  }
+  const serverPart = fromBase64Url(row.serverPart);
+  for (const p of parts) {
+    let identity: Identity;
+    try {
+      identity = await openIdentityWithKey(row.sealedIdentity, await keyFromAccountParts(fromBase64Url(p.part), serverPart), context.accountUnlock(userId), true);
+    } catch {
+      continue; // another device's part, made at the same moment: the next one opens it
+    }
+    await checkIsMine(me, identity);
+    await keep(userId, identity, { fingerprint: me.fingerprint, keyVersion: me.keyVersion });
+    return;
+  }
+  throw new VaultKeysError('google_part_gone', "Your Google account's key doesn't open your keys any more. Use another way below, or make new keys.");
+}
+
+/**
+ * The one tap, "Continue with Google": whatever this account and device
+ * need. No keys yet: they are made and kept in the Google account. Keys, but
+ * not on this device: they are brought here. Keys here, not yet in the
+ * Google account: they are saved there. Call it straight from the tap, since
+ * Google's window must open first.
+ */
+export async function continueWithGoogle(userId: string, email: string): Promise<KeysState> {
+  const token = await googleKeyToken(email);
+  await checkGoogleAccount(token, email);
+  const state = await loadKeysState(userId);
+  if (state.kind === 'none') {
+    await setUpKeys(userId);
+    await saveToGoogle(userId, token);
+  } else if (state.kind === 'locked') {
+    await openWithGoogle(userId, token);
+  } else if (state.kind === 'ready' && !state.google) {
+    await saveToGoogle(userId, token);
+  }
+  return loadKeysState(userId);
+}
+
+/** Stops keeping the keys in the Google account: both parts go. The keys stay on this device. */
+export async function stopKeepingKeysInGoogle(userId: string, email: string): Promise<void> {
+  const token = await googleKeyToken(email);
+  await checkGoogleAccount(token, email);
+  await removeAccountKeyUnlockRpc();
+  await removeAccountParts(token, accountPartFileName(projectRef, userId), userId);
 }
 
 // ─── The phone's lock (a passkey that gives a key) ───────────────
@@ -595,6 +686,7 @@ export async function setForgetKeysOnSignOut(userId: string, on: boolean): Promi
 
 /** At sign-out (auth.tsx): the keys go too, where the person asked. */
 export async function forgetKeysAtSignOut(userId: string): Promise<void> {
+  forgetGoogleKeyToken();
   if (await forgetsKeysOnSignOut(userId)) await forgetKeysOnThisDevice(userId);
 }
 
@@ -606,7 +698,7 @@ export async function deleteKeysEverywhere(userId: string): Promise<void> {
 
 /** Every failure said in words. */
 export function keysErrorText(err: unknown): string {
-  if (err instanceof VaultKeysError) return err.message;
+  if (err instanceof VaultKeysError || err instanceof GoogleKeyError) return err.message;
   if (err instanceof VaultCryptoError) {
     switch (err.code) {
       case 'not_a_recovery_key': return 'A backup key is 28 letters and numbers, in 7 groups of 4.';
@@ -623,6 +715,7 @@ export function keysErrorText(err: unknown): string {
   if (e?.hint === 'no_identity') return 'Your keys are not set up yet.';
   if (e?.hint === 'bad_keys') return "Those keys weren't accepted. Please try again.";
   if (e?.hint === 'holds_vault_keys' || e?.hint === 'too_many' || e?.hint === 'request_gone') return e.message ?? '';
+  if (e?.hint === 'not_allowed') return "Encryption keys aren't switched on here.";
   if (e?.message && /fetch|network/i.test(e.message)) return "You're offline. Connect and try again.";
   return e?.message || "That didn't work. Please try again.";
 }

@@ -19,8 +19,9 @@ import { cleanText } from '../../supabase/functions/_shared/text';
 import { MAX_DOCUMENT_TEXT } from '../../supabase/functions/_shared/limits';
 import { supabase } from './supabase';
 import {
-  addSealedPersonRpc, addVaultKeyVersionRpc, deleteVaultItemRpc, discardMyVaultGrantRpc, fetchLockedVaultIds, fetchMyGrants, fetchPaidBills,
-  fetchSealedDocuments, fetchSealedVaultItems, fetchVaultKeyStatus, fetchVaultKeyVersions, finishVaultMove, grantVaultKeyRpc, lockVaultRpc,
+  addSealedPersonRpc, addVaultKeyVersionRpc, deleteVaultItemRpc, discardMyVaultGrantRpc, fetchInviteKeyStatus, fetchLockedVaultIds,
+  fetchMyGrants, fetchPaidBills, fetchSealedDocuments, fetchSealedVaultItems, fetchVaultKeyStatus, fetchVaultKeyVersions, finishVaultMove,
+  grantInviteKeyRpc, grantVaultKeyRpc, lockVaultRpc,
   sealExistingDocumentRpc, sealVaultItemRpc, sweepSealedDocuments, updateSealedDetailsRpc, type SealedDocumentRow, type VaultItemKind,
   type VaultKeyMember, type VaultKeyStatus,
 } from './e2e-api';
@@ -366,6 +367,9 @@ export async function tendVault(familyId: string): Promise<VaultTending | null> 
   if (status.latestVersion) {
     await updateSeen(userId, (st) => { st.m[familyId] = { version: status.latestVersion, members: status.members.map((m) => m.userId) }; });
   }
+  // People invited and not yet in: an admin's app locks the key for them now,
+  // so the vault opens the moment they say yes (078).
+  if (admin) await handKeysToInvited(familyId, keys).catch(() => undefined);
   // Anything still readable here (a new member's own entry, a note written
   // elsewhere) is sealed now, by whoever may write it (073); sealed parts of
   // documents that are gone go too.
@@ -378,6 +382,53 @@ async function grantMissing(familyId: string, keys: Map<number, CryptoKey>, m: V
     if (m.versions.includes(version)) continue;
     const grant = await grantVaultKey(key, { encrypt: m.encryptPublic!, sign: m.signPublic! }, { vaultId: familyId, userId: m.userId, keyVersion: version });
     await grantVaultKeyRpc(familyId, version, m.userId, m.identityVersion!, grant).catch(() => undefined);
+  }
+}
+
+/**
+ * Hands a locked vault's key to the people invited to it (078): an admin's
+ * app locks every version it holds for each invited person who has keys, and
+ * the server keeps those copies where nobody can read them until the person
+ * accepts, when they become theirs. So joining needs nothing but the
+ * invitation and a yes. Someone who was here before with other keys is left
+ * for an admin to let back in after they join (074). Returns how many people
+ * were handed something new.
+ */
+async function handKeysToInvited(familyId: string, keys: Map<number, CryptoKey>): Promise<number> {
+  const invited = await fetchInviteKeyStatus(familyId);
+  if (!invited.length) return 0;
+  const userId = await myId();
+  const trust = await trustStore(userId);
+  let handed = 0;
+  for (const p of invited) {
+    if (p.keysChanged || p.userId === userId) continue;
+    const keyId = await keyIdOf({ encrypt: p.encryptPublic, sign: p.signPublic });
+    if (!keyId || (p.fingerprint && p.fingerprint !== keyId)) continue; // not keys at all, or not what they claim
+    const state = trustOf(trust, p.userId, keyId);
+    if (state === 'changed') continue; // seen here with other keys: checked by a person, after they join
+    if (state === 'new') await trustKey(userId, p.userId, keyId);
+    let any = false;
+    for (const [version, key] of keys) {
+      if (p.versions.includes(version)) continue;
+      const grant = await grantVaultKey(key, { encrypt: p.encryptPublic, sign: p.signPublic }, { vaultId: familyId, userId: p.userId, keyVersion: version });
+      if (await grantInviteKeyRpc(familyId, version, p.userId, p.identityVersion, grant).then(() => true, () => false)) any = true;
+    }
+    if (any) handed += 1;
+  }
+  return handed;
+}
+
+/**
+ * Right after an admin invites someone to a vault: hand them its key, when
+ * the vault is locked and this device can. Never throws: what cannot be done
+ * now is done the next time an admin's app opens the vault (tendVault).
+ */
+export async function handKeysAfterInvite(familyId: string): Promise<void> {
+  try {
+    if (!(await isLockedVault(familyId))) return;
+    await handKeysToInvited(familyId, await vaultKeys(familyId));
+  } catch {
+    // No keys on this device, or not an admin's: tendVault does it later.
   }
 }
 

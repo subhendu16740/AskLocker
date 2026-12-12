@@ -1,7 +1,7 @@
 import { supabase } from './supabase';
 import { sellsInApp } from './selling';
 import {
-  LOCKED_VAULT_NAME, addSealedPerson, documentDetails, documentFileKeyText, forgetLockedDocument, isLockedVault, isSealedChat,
+  LOCKED_VAULT_NAME, addSealedPerson, documentDetails, documentFileKeyText, forgetLockedDocument, handKeysAfterInvite, isLockedVault, isSealedChat,
   knownLocked, lockedCards, lockedOverview, lockedVaultName, lockedVaults, openChat, openLockedTree, openNoteBody, openSharedFile,
   overlaySealed, overlayVaultNames, readOnDevice, updateLockedDocument, sealCard, sealChat, sealDocument, sealNoteBody, sealPerson,
   sealTreeLinks, searchLockedVaults, type LockProgress, type SealedCard,
@@ -529,9 +529,12 @@ export async function addFamilyMember(
     },
   });
   if (!error) {
-    return data?.status === 'invited'
-      ? { status: 'invited', email: data.email || email.trim().toLowerCase() }
-      : { status: 'added', displayName: data?.display_name || email };
+    if (data?.status === 'invited') {
+      // A locked vault's key is handed over with the invitation (078), so it opens when they accept.
+      await handKeysAfterInvite(familyId);
+      return { status: 'invited', email: data.email || email.trim().toLowerCase() };
+    }
+    return { status: 'added', displayName: data?.display_name || email };
   }
 
   const httpStatus = (error as { context?: Response })?.context?.status;
@@ -585,6 +588,7 @@ export async function linkPersonToAccount(familyId: string, personId: string, em
   });
   if (!error) {
     if (data?.status === 'invited') {
+      await handKeysAfterInvite(familyId);
       return { status: 'invited', displayName: data.display_name || email, email: data.email || email.trim().toLowerCase() };
     }
     return {
@@ -675,9 +679,11 @@ export async function acceptInvitation(inviteId: string): Promise<AcceptOutcome>
     throw error;
   }
   const result = data as { status?: string; family_id?: string; family_name?: string } | null;
-  return result?.status === 'joined' && result.family_id
-    ? { status: 'joined', familyId: result.family_id, familyName: result.family_name ?? '' }
-    : { status: 'gone' };
+  if (result?.status !== 'joined' || !result.family_id) return { status: 'gone' };
+  // The vault may be a locked one, its key handed over with the invitation
+  // (078): look again now, so it opens, under its real name, at once.
+  await lockedVaults(true).catch(() => undefined);
+  return { status: 'joined', familyId: result.family_id, familyName: result.family_name ?? '' };
 }
 
 export async function declineInvitation(inviteId: string): Promise<void> {

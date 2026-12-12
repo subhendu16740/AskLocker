@@ -1,8 +1,10 @@
 # End-to-end encryption — the plan
 
 **Status: Phases 0 to 4 are built, in test builds only, vault by vault
-(Phase 3 on 8 November 2026, with our own review's fixes, 074); nothing on
-asklocker.com is locked.** Until
+(Phase 3 on 8 November 2026, with our own review's fixes, 074; keys that
+follow the Google account, and a vault's key handed over with the
+invitation, on 12 December 2026, 078); nothing on asklocker.com is
+locked.** Until
 the outside review (Phase 5) is done, every screen, the privacy policy and
 the agreement keep saying documents are **not** end-to-end encrypted, and
 the marketing videos stay unpublished (CLAUDE.md, "Never promise more
@@ -105,7 +107,18 @@ The owner's, 3 and 4 November 2026.
   is offered once and can be skipped (4 November: "we cannot put the user
   to enable or memorize so many things").
 - **Joining is automatic.** An admin invites, the person says yes, and they
-  are in.
+  are in. Since 078 the vault's key is handed over with the invitation,
+  so it opens the moment they accept.
+- **Nobody keeps track of a key, and everything comes back** (12 December
+  2026): "anyone who logs in with the account gets the key automatically,
+  no key management". The login alone cannot be the key, since the server
+  checks it and could then open the vault itself; so the key follows the
+  person's Google account instead, in two parts (078, below). The phone's
+  lock and the backup key stay only for where Google cannot be asked.
+- **Every vault locked by default is the aim** (12 December 2026), once
+  the Android app opens locked vaults, reminders are scheduled by the
+  phone and the outside review is done. Until then locking stays vault by
+  vault, in test builds.
 - **Nothing readable but the categories**: each document's built-in
   category is counted across everyone for marketing, never per family.
 - **Reminders are worked out in the app** (option A).
@@ -134,7 +147,43 @@ The owner's, 3 and 4 November 2026.
    stops that is the page sending no such script (see "Limits that stay
    true"). On a shared computer, Settings › Security › Encryption keys ›
    "Shared computer" forgets them at sign-out (074).
-3. **Back on a new device, three ways, any one enough:**
+3. **Back on a new device: their Google account** (078, the owner's ask,
+   12 December 2026: nobody keeps track of a key, and nothing is lost with
+   a phone). One tap on **Continue with Google**, which nearly everyone
+   uses and which is all a new phone needs:
+   - The identity is sealed with a key made of **two parts**, 32 random
+     bytes each, through HKDF (`keyFromAccountParts`). One part is kept in
+     the person's **own Google account**: one small file in Google
+     Drive's hidden app folder (`drive.appdata`, a permission for this
+     app's own files there and nothing else of their Drive;
+     `src/lib/google-key-drive.ts`). The other part, and the sealed
+     identity, are kept by AskLocker (`account_key_unlocks`, its owner's
+     row only).
+   - **Neither part alone opens anything.** Google holds one part and
+     none of the documents; AskLocker holds the other part and never gets
+     Google's: the browser reads the file straight from Google, with a
+     permission Google gives the page for an hour (Google Identity
+     Services' token client, `src/lib/google-key.web.ts`), which is kept
+     in the page's memory, never stored and never sent to AskLocker's
+     servers. No lasting permission is ever asked for (no offline access,
+     no refresh token): with one, the server could fetch the part itself.
+   - The page checks the permission is for the same Google account
+     AskLocker is signed in with, so a key never lands in someone else's
+     Drive.
+   - It needs a tap because browsers open Google's small window only from
+     one. The first time, Google asks the person to allow it; after that
+     the window closes by itself.
+   - **Lost every device:** sign in with Google on a new one, tap
+     Continue, and every vault is back, the personal vault included. The
+     key is lost only with the Google account itself, and then nobody
+     could sign in to AskLocker either; Google's own account recovery is
+     the way back.
+   - Home offers it (`locked-vault-notices.tsx`); Settings › Security ›
+     Encryption keys shows it first, with the older ways behind "Other
+     ways".
+4. **Where Google cannot be asked** (an address Google was not told about,
+   a work or school account with Drive switched off, a test account with
+   a password), three older ways, any one enough:
    - **The phone's lock** (a passkey that gives a key, WebAuthn PRF). Made
      with one fingerprint or PIN; Google Password Manager and iCloud
      Keychain carry it to the person's other phones. Its output never
@@ -155,8 +204,8 @@ The owner's, 3 and 4 November 2026.
      minute on one computer.)
    - **The backup key**, offered once with Save (copy, download, print) or
      Skip (`user_keys.backup`, optional since 071).
-4. **Lost every way back** (every device, the passkey and the backup key):
-   the person makes new keys (`replace_my_identity`, 071). Every family
+5. **Lost every way back** (the Google account's part deleted, every
+   device, the passkey and the backup key): the person makes new keys (`replace_my_identity`, 071). Every family
    vault comes back once one of its admins approves "Asha set up a new
    phone"; their personal vault does not.
 
@@ -181,9 +230,22 @@ The owner's, 3 and 4 November 2026.
   an admin it trusts let that person in (a signed `member-key` record), or
   when the person at the device compares key IDs and taps "It matches".
   The key ID is on everyone's Encryption keys screen, five groups of four.
-- **Joining:** whenever a member's app opens a locked vault it locks the
-  key for any member who has none (`grant_vault_key`), when it trusts
-  their keys. No tap. Someone whose keys **changed** is locked for only by
+- **Joining needs only the invitation and a yes** (078). When an admin
+  invites someone who has keys, the admin's app locks every version of the
+  vault's key for them at once (`grant_invite_key`), and again whenever an
+  admin's app opens the vault while the invitation waits. Those copies
+  wait in `vault_invite_grants`, which no client reads; when the person
+  accepts, a trigger makes them their `vault_key_grants`, so the vault
+  opens the moment they join. Declined or withdrawn, they are deleted. To
+  lock the key, an admin's app is told the invited account's id and public
+  keys (`vault_invite_key_status`, admins of a locked vault only). The
+  admin's device trusts those keys as it does any first-seen keys (see
+  "Limits that stay true"); someone who was in the vault before with
+  other keys is not handed a key this way.
+- **And as a fallback, as before:** whenever a member's app opens a locked
+  vault it locks the key for any member who has none (`grant_vault_key`),
+  when it trusts their keys. No tap. This covers someone invited before
+  they had keys, or from the phone app. Someone whose keys **changed** is locked for only by
   an admin, after comparing key IDs and "Let them in" (`needs_approval`,
   and each device's own memory): so a server cannot slip its own key in
   as a member's new phone, even by saying nothing changed. An admin whose
@@ -361,6 +423,7 @@ Plus ends (it picks documents by size and date).
 | **2** | Locked vaults: documents read, sealed and searched on the phone; Ask; viewer; share links; reminders in the app; saved chats | Built 4 November 2026, test builds only |
 | **3** | Vault names, tree, cards and notes sealed; the business overview on the phone | Built 8 November 2026 (073), test builds only |
 | **4** | Moving existing vaults, Gmail import on the phone | Built 4 November 2026, test builds only |
+| **4b** | Keys follow the Google account (one tap, nothing to keep); a vault's key handed over with the invitation | Built 12 December 2026 (078), test builds only; run in a browser with Google made up (`qa/tools/google-key-flow.cjs`), not yet with a real Google account |
 | **5** | An outside security review of the code and the key flows, fixes, and only then the claim and the videos | The brief for the firm is written (8 November 2026, [below](#outside-review-phase-5)); the review is not started |
 
 **The claim, once Phase 5 is done**, and not a word before:
@@ -474,10 +537,23 @@ Said plainly, in the plan and later in the privacy policy:
 - **The AI service reads the passages an answer is written from.**
 - **What the server sees**: accounts, membership, sizes, times, counts,
   built-in categories.
-- **A lost personal vault is lost**, with every device, the Recovery Key
-  and every helper gone.
-- **A browser can clear its storage**; the app asks it not to, and the
-  Recovery Key or another device brings the key back.
+- **The Google account is the way back** (078). Whoever can sign in to a
+  person's Google account, and to AskLocker as them, gets their keys;
+  that is already who can sign in to AskLocker at all. Google holds one
+  part of the key that seals a person's keys and AskLocker the other:
+  neither opens anything alone, and the two together could. The claim is
+  that nobody at AskLocker can open a locked vault, not that Google and
+  AskLocker together could not.
+- **The Google part outlives the AskLocker account.** Deleting an
+  AskLocker account deletes AskLocker's part and the sealed keys, so the
+  small file left in the person's Google account opens nothing; removing
+  it takes Google's own "Manage apps › Delete hidden app data", or
+  "Stop keeping it there" before deleting.
+- **A lost personal vault is lost** only when the Google account's part,
+  every device, the Recovery Key and every helper are all gone.
+- **A browser can clear its storage**; the app asks it not to, and
+  Continue with Google (or the Recovery Key, or another device) brings the
+  key back.
 
 ## Outside review (Phase 5)
 
@@ -505,15 +581,20 @@ or a service role key.
 5. How far can an operator who changes the server's answers get? For
    example, by adding a member with its own key, swapping a public key or
    sending older code. What would a member notice?
+6. Can AskLocker's operator get the part of a person's key kept in their
+   Google account (078), with the page as it is written? Does the page
+   ever store or send Google's permission or that part? And is a vault's
+   key, handed to an invited person before they accept, out of everyone's
+   reach until they do?
 
 ### In scope (about 6,700 lines)
 
 | What | Files |
 |---|---|
 | The crypto core | `supabase/functions/_shared/vault-crypto.ts` (604 lines; self-tests in `qa/tools/selftest.mjs`) |
-| A person's keys: made on the device, the phone's lock (passkey PRF), approving a device, the backup key, new keys | `src/lib/vault-keys.web.ts`, `vault-keys-types.ts`, `src/app/settings/encryption.tsx` |
+| A person's keys: made on the device, kept in their Google account (two parts), the phone's lock (passkey PRF), approving a device, the backup key, new keys | `src/lib/vault-keys.web.ts`, `vault-keys-types.ts`, `google-key.web.ts`, `google-key-drive.ts`, `src/app/settings/encryption.tsx`, `src/components/locked-vault-notices.tsx` |
 | Vault keys, grants, rotation; sealing and opening documents, names, the tree, cards, notes; search; share links; moving older documents | `src/lib/vault-lock.web.ts`, `e2e-api.ts`, `tree-rules.ts`, `local-search.ts`, `src/app/lock-vault.tsx` |
-| The database's rules: who may write what, and readable copies refused | `supabase/migrations/070_user_keys.sql`, `071_locked_vaults.sql`, `072_locked_vaults_caller_first.sql`, `073_locked_vault_details.sql`, `074_locked_vaults_review_fixes.sql` |
+| The database's rules: who may write what, and readable copies refused | `supabase/migrations/070_user_keys.sql`, `071_locked_vaults.sql`, `072_locked_vaults_caller_first.sql`, `073_locked_vault_details.sql`, `074_locked_vaults_review_fixes.sql`, `078_keys_follow_the_account.sql` |
 | Reading on the phone; Gmail in the browser | `on-device-reader.web.ts`, `on-device-model.web.ts`, `gmail-device.web.ts` |
 | The passages a question sends; share links | `supabase/functions/rag-search/index.ts` (`client_passages`), `supabase/functions/share/index.ts`, `src/app/s.tsx` |
 | How the web app is served | `public/_headers`, Cloudflare Pages; scripts loaded from jsDelivr (PDF.js, transformers.js, Tesseract) |
@@ -534,7 +615,10 @@ These are known and accepted. They are listed in
 - The AI service reads the passages an answer is written from.
 - The web app's code comes from AskLocker's server.
 - Joining is automatic, without proof.
-- A lost personal vault is lost.
+- A person's keys can be opened by Google and AskLocker together, and by
+  whoever controls the person's Google account.
+- A lost personal vault is lost, once the Google account's part and every
+  other way back are gone.
 - Locking is only in test builds, and only where
   `e2e_config.locking_allowed` is true. The phone app is not built yet.
 
