@@ -1655,13 +1655,16 @@ await test('the terms, refunds and contact pages say what AskLocker does, with t
   // keep, numbers from the constants, and no placeholder for a fact the owner
   // has not given (LEGAL in site/lib/facts.mjs): the line is left out instead.
   const { LEGAL_PAGES, legalPage, legalText } = await import('../../site/pages/legal.mjs');
-  const { LEGAL } = await import('../../site/lib/facts.mjs');
-  assert.deepEqual(LEGAL_PAGES.map((d) => d.path), ['/terms', '/refunds', '/contact']);
+  const { LEGAL, POLICY_CHOICES } = await import('../../site/lib/facts.mjs');
+  // /refunds is off until AskLocker takes payments (POLICY_CHOICES.refundsPage).
+  const refundsOn = POLICY_CHOICES.refundsPage;
+  assert.deepEqual(LEGAL_PAGES.map((d) => d.path), refundsOn ? ['/terms', '/refunds', '/contact'] : ['/terms', '/contact']);
   for (const doc of LEGAL_PAGES) {
     const html = legalPage(doc, { indexable: true, hasFilms: false });
     assert.ok(!html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '').includes('<script'), `${doc.path} carries no script`);
     assert.ok(html.includes(`<link rel="canonical" href="https://asklocker.com${doc.path}">`), `${doc.path} is its own address`);
-    for (const path of ['/privacy', '/terms', '/refunds', '/contact']) assert.ok(html.includes(`href="${path}"`), `${doc.path}'s footer links to ${path}`);
+    for (const path of ['/privacy', '/terms', ...(refundsOn ? ['/refunds'] : []), '/contact']) assert.ok(html.includes(`href="${path}"`), `${doc.path}'s footer links to ${path}`);
+    if (!refundsOn) assert.ok(!html.includes('/refunds'), `${doc.path} links to /refunds, which is off`);
     const text = legalText(doc);
     const words = text.toLowerCase();
     for (const claim of ['100% private', 'only you can see', 'nothing is kept', 'secure', 'safe', 'private and isolated', 'bank-level', 'military-grade']) {
@@ -1672,14 +1675,17 @@ await test('the terms, refunds and contact pages say what AskLocker does, with t
     }
     assert.ok(!/\bnull\b|\bundefined\b|\[[a-z ]+\]|\bTODO\b|NaN/.test(text), `${doc.path} shows a missing fact or a placeholder`);
   }
-  const [terms, refunds, contact] = LEGAL_PAGES.map(legalText);
+  const textOf = (path) => { const doc = LEGAL_PAGES.find((d) => d.path === path); return doc ? legalText(doc) : null; };
+  const [terms, refunds, contact] = ['/terms', '/refunds', '/contact'].map(textOf);
   for (const price of [plusAmount('inr', 'monthly'), plusAmount('inr', 'yearly'), plusAmount('inr', 'monthly', 'family_pro'), plusAmount('inr', 'yearly', 'family_pro'), plusAmount('usd', 'monthly'), plusAmount('usd', 'yearly')]) {
     assert.ok(terms.includes(price), `the terms show ${price}, from plan-text.ts`);
   }
   for (const plan of BUSINESS_PLANS) assert.ok(terms.includes(businessAmount(plan)) && terms.includes(businessAmount(plan, 'yearly')), `the terms show ${plan}'s prices`);
-  assert.ok(terms.toLowerCase().includes(`after ${DEFAULT_PLAN_LIMITS.graceDays} days`) && refunds.includes(`after ${DEFAULT_PLAN_LIMITS.graceDays} days`), 'the days before documents go follow the plan limits');
+  assert.ok(terms.toLowerCase().includes(`after ${DEFAULT_PLAN_LIMITS.graceDays} days`) && (!refundsOn || refunds.includes(`after ${DEFAULT_PLAN_LIMITS.graceDays} days`)), 'the days before documents go follow the plan limits');
   assert.ok(terms.toLowerCase().includes('the android app takes no payments'), 'the terms say the Android app takes no payments');
-  assert.ok(refunds.toLowerCase().includes('nothing to cancel'), 'the refunds page says plans never renew by themselves');
+  if (refundsOn) assert.ok(refunds.toLowerCase().includes('nothing to cancel'), 'the refunds page says plans never renew by themselves');
+  else assert.ok(!terms.includes('/refunds') && !/\brefund/i.test(terms), 'with /refunds off, the terms promise no refund');
+  assert.ok(terms.toLowerCase().includes('nothing renews by itself'), 'the terms say plans never renew by themselves');
   assert.ok(contact.includes('within 24 hours') && contact.includes('within 15 days'), "the contact page gives the IT Rules' grievance times");
   for (const [key, value] of Object.entries(LEGAL)) {
     if (value) assert.ok(terms.includes(value) || contact.includes(value), `LEGAL.${key} appears once given`);

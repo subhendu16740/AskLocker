@@ -4,7 +4,7 @@
 // AI agent needs is in the HTML itself, with no script required to read it.
 
 import { readFileSync } from 'node:fs';
-import { SITE_URL, SUPPORT_EMAIL } from './facts.mjs';
+import { POLICY_CHOICES, SITE_URL, SUPPORT_EMAIL } from './facts.mjs';
 
 const CSS = readFileSync(new URL('../styles.css', import.meta.url), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -142,7 +142,7 @@ function footer({ hasFilms }) {
   const year = new Date().getUTCFullYear();
   return `<footer class="foot">
 <div class="wrap foot-in">
-<nav class="foot-links" aria-label="Footer">${hasFilms ? '<a href="/videos">Films</a>' : ''}<a href="/privacy">Privacy policy</a><a href="/terms">Terms</a><a href="/refunds">Refunds</a><a href="/contact">Contact</a><a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a><a href="/llms.txt">For AI assistants</a></nav>
+<nav class="foot-links" aria-label="Footer">${hasFilms ? '<a href="/videos">Films</a>' : ''}<a href="/privacy">Privacy policy</a><a href="/terms">Terms</a>${POLICY_CHOICES.refundsPage ? '<a href="/refunds">Refunds</a>' : ''}<a href="/contact">Contact</a><a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a><a href="/llms.txt">For AI assistants</a></nav>
 <p class="foot-note">© ${year} AskLocker</p>
 </div>
 </footer>`;

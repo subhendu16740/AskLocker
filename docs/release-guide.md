@@ -80,8 +80,10 @@ Without it Google sign-in in the app opens and never comes back.
 2. Fill in the business type, PAN, bank account and address, and upload what
    it asks for.
 3. **Website**: `https://asklocker.com`. Razorpay checks that the site shows
-   the prices and has the privacy, terms, refunds and contact pages; all are
-   live (`/privacy`, `/terms`, `/refunds`, `/contact`). The contact page's
+   the prices and has the privacy, terms, refunds and contact pages
+   (`/privacy`, `/terms`, `/refunds`, `/contact`). `/refunds` is off until
+   AskLocker takes payments: turn on `POLICY_CHOICES.refundsPage` in
+   `site/lib/facts.mjs` and release it first. The contact page's
    postal address and Grievance Officer appear once Claude has them (step 5).
 4. Submit, and answer any question Razorpay emails.
 
@@ -204,7 +206,7 @@ On asklocker.com, with your own account:
 7. Plans: the prices show, and Pay opens Razorpay (once it is live).
 8. Settings › Notifications › turn on for this browser, then **Send a test**.
 9. Delete the second account (Settings › Security › Delete account).
-10. Open asklocker.com/terms, /refunds and /contact.
+10. Open asklocker.com/terms and /contact (and /refunds, once it is on).
 
 Tell Claude anything that looked wrong.
 

@@ -650,7 +650,11 @@ films for review on DEV. It also writes the privacy policy and, since 14
 November 2026, `/terms`, `/refunds` and `/contact` (`site/pages/legal.mjs`,
 for Razorpay's website review, Google Play and India's IT Rules); facts only
 the owner can give (`LEGAL` in `site/lib/facts.mjs`) are left off the pages
-while null, and the build warns. **No app route may be called `landing`,
+while null, and the build warns. `/refunds` is off since 12 December 2026,
+the owner's call while AskLocker takes no payments
+(`POLICY_CHOICES.refundsPage`): no page, and the footer, the terms,
+`sitemap.xml` and `llms.txt` leave it out. Turn it on before asking
+Razorpay for live keys, whose review asks for a refund policy. **No app route may be called `landing`,
 `videos`, `media`, `privacy`, `terms`, `refunds` or `contact`, and `public/`
 must not hold `robots.txt`, `sitemap.xml`, `llms*.txt` or those pages'
 `.html`**: the site writes them, and its build stops on either.
