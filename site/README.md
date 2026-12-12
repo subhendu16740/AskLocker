@@ -110,6 +110,12 @@ given: the pages leave those lines out, never a placeholder, and the build
 prints one warning naming what is missing. The refund window and the reply
 time are `POLICY_CHOICES` there. A lawyer's read is worth it.
 
+`/refunds` is off since 12 December 2026, while AskLocker takes no payments
+(`POLICY_CHOICES.refundsPage`, the owner's call): the page is not written,
+and the footer, the terms, `sitemap.xml` and `llms.txt` leave it out. Turn it
+on before asking Razorpay for live keys; their review asks for a refund
+policy.
+
 ## Changing the words
 
 Short, as the app's screens are: a title and one line. Where the app
