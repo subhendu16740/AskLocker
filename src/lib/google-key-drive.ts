@@ -63,10 +63,47 @@ async function call(f: Fetch, token: string, url: string, init: { method?: strin
   }
   if (res.status === 401) throw new GoogleKeyError('expired', 'Google needs you to continue again.');
   if (res.status === 403) {
-    throw new GoogleKeyError('drive_refused', "Google Drive said no. It may be switched off for this account, or full.");
+    let body: unknown = null;
+    try {
+      body = JSON.parse(await res.text());
+    } catch {
+      // Google's reason is a nicety: without it, the general words.
+    }
+    throw new GoogleKeyError('drive_refused', driveRefusalText(body));
   }
   if (!res.ok && res.status !== 404) throw new GoogleKeyError('unreachable', `Google said no (${res.status}). Try again.`);
   return res;
+}
+
+/**
+ * What a 403 from Drive means, from Google's own reason. Drive answers 403
+ * when the Drive API is off in the Google Cloud project that owns the
+ * sign-in client (the usual set-up slip: turned on in another project), when
+ * the person's storage is full, when the permission lacks the scope, and when
+ * an organisation's admin has turned Drive off for its accounts.
+ */
+export function driveRefusalText(body: unknown): string {
+  const error = (body as any)?.error ?? {};
+  const reasons = new Set<string>();
+  for (const e of Array.isArray(error.errors) ? error.errors : []) if (e?.reason) reasons.add(String(e.reason));
+  for (const d of Array.isArray(error.details) ? error.details : []) if (d?.reason) reasons.add(String(d.reason));
+  if (error.status) reasons.add(String(error.status));
+  const has = (...names: string[]) => names.some((n) => reasons.has(n));
+  if (has('accessNotConfigured', 'SERVICE_DISABLED')) {
+    const project = /projects?[\/ ](\d+)/.exec(JSON.stringify(error))?.[1];
+    return `The Google Drive API isn't turned on for AskLocker's Google project${project ? ` (${project})` : ''}. If you just turned it on, wait a few minutes and try again.`;
+  }
+  if (has('storageQuotaExceeded', 'quotaExceeded')) {
+    return 'Your Google storage is full. Make a little room in Google Drive, then try again.';
+  }
+  if (has('insufficientPermissions', 'ACCESS_TOKEN_SCOPE_INSUFFICIENT')) {
+    return "Google didn't give AskLocker that permission. Tap Continue and allow it.";
+  }
+  if (has('domainPolicy', 'appNotAuthorizedToFile')) {
+    return 'Your organisation has turned off Google Drive for this app. Ask its admin, or use Other ways.';
+  }
+  const why = [...reasons].filter((r) => /^[A-Za-z_]{3,40}$/.test(r)).slice(0, 2).join(', ');
+  return `Google Drive said no${why ? ` (${why})` : ''}. It may be switched off for this account, or full.`;
 }
 
 /** The Google account this permission is for. */
