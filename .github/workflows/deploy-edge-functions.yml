@@ -98,7 +98,7 @@ jobs:
           # --yes: the CLI asks before deploying, and a run has nobody to
           # answer ("Confirmation required … Re-run with --yes"), since the
           # release the workflow first met on 3 November 2026.
-          for fn in ingest-document rag-search add-member link-account reembed-index gmail-connect gmail-scan gmail-import delete-account push share plans payments; do
+          for fn in ingest-document rag-search add-member link-account reembed-index gmail-connect gmail-scan gmail-import delete-account push share plans payments contact; do
             echo "::group::$fn"
             supabase functions deploy "$fn" \
               --project-ref "${{ steps.target.outputs.ref }}" \
