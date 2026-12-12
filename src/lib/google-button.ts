@@ -5,6 +5,10 @@ import type { GoogleButtonOptions } from './google-button-types';
 
 export type { GoogleButtonOptions } from './google-button-types';
 
+export function googleClientId(): string {
+  return '';
+}
+
 export function googleButtonAvailable(): boolean {
   return false;
 }

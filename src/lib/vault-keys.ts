@@ -40,6 +40,12 @@ export async function checkRecoveryKey(_userId: string, _typed: string): Promise
 export async function prepareNewRecoveryKey(_userId: string, _oldTyped: string): Promise<PreparedKeys> {
   throw new Error(NOT_HERE);
 }
+export async function continueWithGoogle(_userId: string, _email: string): Promise<KeysState> {
+  throw new Error(NOT_HERE);
+}
+export async function stopKeepingKeysInGoogle(_userId: string, _email: string): Promise<void> {
+  throw new Error(NOT_HERE);
+}
 export async function phoneLockSupported(): Promise<boolean> {
   return false;
 }

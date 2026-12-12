@@ -143,6 +143,8 @@ export const context = {
     `asklocker/v1/device-request/${id(userId, 'userId')}/${id(requestId, 'requestId')}`,
   /** An identity sealed with the key a passkey gives (WebAuthn PRF). */
   passkeyUnlock: (userId: string) => `asklocker/v1/passkey-unlock/${id(userId, 'userId')}`,
+  /** An identity sealed with the key made from the person's Google account's part and AskLocker's (078). */
+  accountUnlock: (userId: string) => `asklocker/v1/account-unlock/${id(userId, 'userId')}`,
   /** An identity sealed with this device's own key, to lock it for others later. */
   deviceKeep: (userId: string) => `asklocker/v1/device-keep/${id(userId, 'userId')}`,
   /** A person's own record outside any vault, locked for their own public key. */
@@ -681,6 +683,26 @@ export async function keyFromPasskey(prfOutput: ArrayBuffer | Uint8Array, salt: 
   const base = await subtle.importKey('raw', bytes, 'HKDF', false, ['deriveKey']);
   return subtle.deriveKey(
     { name: 'HKDF', hash: 'SHA-256', salt: own(salt), info: encoder.encode('asklocker/v1/passkey-unlock') },
+    base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+
+/**
+ * The key that opens a person's keys wherever they sign in with Google (078):
+ * made from two parts of 32 random bytes each. One is kept in the person's
+ * own Google account (Google Drive's hidden app folder, read by their
+ * browser straight from Google), the other by AskLocker. HKDF over both, so
+ * either part alone says nothing about the key: Google cannot open the keys,
+ * and nor can AskLocker.
+ */
+export async function keyFromAccountParts(googlePart: Uint8Array, serverPart: Uint8Array): Promise<CryptoKey> {
+  if (googlePart.length !== 32 || serverPart.length !== 32) throw new VaultCryptoError('bad_key', 'Each part of this key is 32 bytes.');
+  const both = new Uint8Array(64);
+  both.set(googlePart);
+  both.set(serverPart, 32);
+  const base = await subtle.importKey('raw', both, 'HKDF', false, ['deriveKey']);
+  both.fill(0);
+  return subtle.deriveKey(
+    { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: encoder.encode('asklocker/v1/account-unlock') },
     base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
 

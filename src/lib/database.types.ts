@@ -1873,6 +1873,14 @@ export type Database = {
       add_sealed_person: { Args: { p_family_id: string; p_person_id: string; p_key_version: number; p_sealed: string }; Returns: string }
       delete_vault_item: { Args: { p_family_id: string; p_kind: string; p_item_id: string }; Returns: undefined }
       paid_bills: { Args: { p_family_id: string }; Returns: Json }
+      // 078: keys in the person's Google account, and a vault's key at invitation (hand-written)
+      save_account_key_unlock: { Args: { p_server_part: string; p_sealed_identity: string }; Returns: undefined }
+      remove_account_key_unlock: { Args: never; Returns: undefined }
+      vault_invite_key_status: { Args: { p_family_id: string }; Returns: Json }
+      grant_invite_key: {
+        Args: { p_family_id: string; p_version: number; p_member: string; p_identity_version: number; p_grant: string }
+        Returns: undefined
+      }
       update_my_identity_backup: { Args: { p_backup: string }; Returns: undefined }
       delete_my_identity: { Args: never; Returns: undefined }
       identity_fingerprint: { Args: { p_encrypt_public: string; p_sign_public: string }; Returns: string }

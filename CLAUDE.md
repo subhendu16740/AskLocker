@@ -204,7 +204,13 @@ Four things will mislead you if you assume otherwise:
    077's record of which feedback was emailed, `feedback.emailed_at` and
    `email_claimed_at`, is the server's alone, written only by
    `claim_feedback_emails()` and `mark_feedback_emailed()`, service role
-   only).
+   only; 078's part of a person's Google-account key,
+   `account_key_unlocks`, is its owner's, written only through
+   `save_account_key_unlock()` and `remove_account_key_unlock()` (from
+   `auth.uid()`), and a locked vault's key waiting for an invited person,
+   `vault_invite_grants`, is read by no client and written only through
+   `grant_invite_key()`, by an admin of the vault who holds that key: see
+   [Locked vaults](#locked-vaults--end-to-end-encryption-vault-by-vault-test-builds-only-070-071)).
    **A new writable
    column needs its own `GRANT` in a migration.** Nobody joins a family
    without saying yes: only an admin asks a person in, through the
@@ -505,6 +511,11 @@ button (see [Signing in](#signing-in--google-only-with-googles-own-button-where-
   the anon key; the same client the Supabase Google provider uses)
 - `EXPO_PUBLIC_GOOGLE_WEB_ORIGINS` — the web addresses in that client's
   Authorized JavaScript origins, comma-separated
+
+The same two let a person's encryption keys follow their Google account
+(078, test builds; `src/lib/google-key.web.ts`). That client's Google Cloud
+project then also needs the Google Drive API enabled, and
+`drive.appdata` among the scopes on its consent screen.
 
 and, optional, by `src/lib/gmail-device.web.ts` — Gmail import into a locked
 vault, which runs in the browser (see
@@ -978,7 +989,7 @@ src/
       profile.tsx  security.tsx  notifications.tsx  privacy.tsx   # notifications: the switch, and this device (034); privacy: three lines, the privacy policy, Share app usage
       storage.tsx  help.tsx  feedback.tsx  about.tsx   # storage: one table, a row per vault: used, space, its plan, ★ for a paid one (038, 039), and first what you added on Free (060); help: a business's answers in Business mode
       vaults.tsx             # Your vaults: Family vaults and Business vaults, open, create, Make it a business, Delete (057)
-      encryption.tsx         # Security › Encryption keys, test builds and the web only: keys made without a screen; the phone's lock, approving a new device, an optional backup key, new keys (070, 071)
+      encryption.tsx         # Security › Encryption keys, test builds and the web only: Continue with Google keeps the key in the person's Google account or brings it here (078); behind Other ways, the phone's lock, approving a new device, an optional backup key, new keys (070, 071)
       delete-account.tsx     # Security › Delete account: shows what goes, asks for DELETE (029)
     document/[id].tsx        # document viewer; Share opens the share sheet (036, web only)
     documents.tsx            # All documents (Home's three counts, See all): tabs Documents, Family (Team) and Categories; a vault filter, a person's or a category's documents, Delete one or several (Select)
@@ -1049,9 +1060,10 @@ tabs. `(tabs)` is a layout group, so routes are `/home`, `/search`, `/upload`.
 | `selling.ts` | `sellsInApp`: whether this build shows prices and takes payments (the website only; Google Play's rules for the Android app, see [Android](#android--eas-builds-since-14-november-2026)) |
 | `photo-size.ts` / `.web.ts`, `file-bytes.ts` | The phone app's photos made small enough for the server's reader (under 950 KB), and a picked file's bytes on every platform (the phone app uploads bytes, not a Blob) |
 | `ocr-languages.ts` | The document-language picker list, and `resolveOcrLanguages()` which always appends English |
-| `vault-keys.ts` / `vault-keys.web.ts` | A person's encryption keys on this device (070, 071, test builds only): `ensureKeys()` makes them without a screen; kept twice in IndexedDB (`asklocker-keys`); `addPhoneLock()` / `unlockWithPhoneLock()` (a passkey's PRF), `startDeviceRequest()` / `pendingDeviceRequests()` / `approveDeviceRequest()` (the code from both devices' values, 074), `prepareBackupKey()` / `unlockWithRecoveryKey()`, `makeNewKeys()`, `myDeviceIdentity()`, `forgetKeysOnThisDevice()` (also on deleting the account, and at sign-out on a shared computer: `setForgetKeysOnSignOut()`, `forgetKeysAtSignOut()` from `auth.tsx`, 074), `keysErrorText()`. Types in `vault-keys-types.ts`. See [Locked vaults](#locked-vaults--end-to-end-encryption-vault-by-vault-test-builds-only-070-071) |
-| `vault-lock.ts` / `vault-lock.web.ts` | Locked vaults (071, 073, 074): `lockVault()`, `tendVault()` (also each person's own older documents still readable), `approveMember()`, `trustMember()` (074: after comparing key IDs), `vaultKeys()` (only versions whose maker signed them and whose key matches), `sealDocument()`, `readOnDevice()`, `overlaySealed()` (names, and whose a document is), `documentDetails()`, `openDocumentFile()`, `renameLockedDocument()` / `updateLockedDocument()` (whose and its category sealed too, 074), `safeMime()`, `searchLockedVaults()` (relations resolved from the opened tree), `lockedExpiries()`, `documentFileKeyText()` / `openSharedFile()`, `sealChat()` / `openChat()`, `moveOlderDocuments()`; 073's `overlayVaultNames()`, `openLockedTree()`, `sealPerson()`, `addSealedPerson()`, `sealTreeLinks()`, `lockedCards()` / `sealCard()`, `sealNoteBody()` / `openNoteBody()`, `moveVaultDetails()`, `lockedOverview()` |
-| `e2e-api.ts` | Locked vaults' database calls (071, 073, 074), nothing else |
+| `vault-keys.ts` / `vault-keys.web.ts` | A person's encryption keys on this device (070, 071, test builds only): `ensureKeys()` makes them without a screen; kept twice in IndexedDB (`asklocker-keys`); `addPhoneLock()` / `unlockWithPhoneLock()` (a passkey's PRF), `startDeviceRequest()` / `pendingDeviceRequests()` / `approveDeviceRequest()` (the code from both devices' values, 074), `prepareBackupKey()` / `unlockWithRecoveryKey()`, `makeNewKeys()`, `continueWithGoogle()` / `stopKeepingKeysInGoogle()` (078: the keys kept in, or brought from, the person's Google account, one tap), `myDeviceIdentity()`, `forgetKeysOnThisDevice()` (also on deleting the account, and at sign-out on a shared computer: `setForgetKeysOnSignOut()`, `forgetKeysAtSignOut()` from `auth.tsx`, 074), `keysErrorText()`. Types in `vault-keys-types.ts`. See [Locked vaults](#locked-vaults--end-to-end-encryption-vault-by-vault-test-builds-only-070-071) |
+| `google-key.ts` / `google-key.web.ts`, `google-key-drive.ts` | A person's keys in their own Google account (078, test builds): `googleKeyAvailable()` (the sign-in client is set and this address is one Google was told), `warmGoogleKey()`, `googleKeyToken()` (Google Identity Services' token client: an hour's permission for Drive's hidden app folder, kept in the page's memory, never stored or sent to our servers; it opens Google's window, so it is called first thing in a tap). `google-key-drive.ts` is the Drive calls, pure, run by the self-test against a made-up Drive: `checkGoogleAccount()`, `readAccountParts()`, `ensureAccountPart()`, `removeAccountParts()` |
+| `vault-lock.ts` / `vault-lock.web.ts` | Locked vaults (071, 073, 074): `lockVault()`, `tendVault()` (also each person's own older documents still readable; for an admin, the key handed to invited people, 078), `handKeysAfterInvite()` (078), `approveMember()`, `trustMember()` (074: after comparing key IDs), `vaultKeys()` (only versions whose maker signed them and whose key matches), `sealDocument()`, `readOnDevice()`, `overlaySealed()` (names, and whose a document is), `documentDetails()`, `openDocumentFile()`, `renameLockedDocument()` / `updateLockedDocument()` (whose and its category sealed too, 074), `safeMime()`, `searchLockedVaults()` (relations resolved from the opened tree), `lockedExpiries()`, `documentFileKeyText()` / `openSharedFile()`, `sealChat()` / `openChat()`, `moveOlderDocuments()`; 073's `overlayVaultNames()`, `openLockedTree()`, `sealPerson()`, `addSealedPerson()`, `sealTreeLinks()`, `lockedCards()` / `sealCard()`, `sealNoteBody()` / `openNoteBody()`, `moveVaultDetails()`, `lockedOverview()` |
+| `e2e-api.ts` | Locked vaults' database calls (071, 073, 074, 078), nothing else |
 | `local-search.ts` | Search on the phone, pure: 8-bit vectors (`packVector()`), `rankPassages()` (0.7 meaning, 0.3 words, four a document) |
 | `tree-rules.ts` | The family tree's rules for a locked vault (073), pure: `connectInTree()` (031's one link a pair, two parents at most, nobody their own ancestor, in its words), `linksAmong()` |
 | `on-device-model.ts` / `.web.ts`, `on-device-reader.ts` / `.web.ts`, `gmail-device.ts` / `.web.ts` | Locked vaults on the phone: gte-small (transformers.js 4.3.1), PDF.js 4.10.38, both from jsDelivr when first needed; Gmail in the browser |
@@ -1064,7 +1076,7 @@ tabs. `(tabs)` is a layout group, so routes are `/home`, `/search`, `/upload`.
 | `speech-text.ts` | `toSpeech()`: strips markdown and spells out ID numbers before they are read aloud — and a number named as one ("train number 16782", "PNR: 4512", "PIN 751001", "नंबर 16782") digit by digit, from its digits; the screen keeps the digits |
 | `voice-languages.ts` | The language picker list and the few phrases the app itself says, per language |
 | `storage.ts` | Key-value cache: localStorage on web, AsyncStorage on native |
-| `database.types.ts` | Generated Supabase types, current to 075 (070's, 071's, 073's, 074's and 075's functions added by hand, and 075's `push_subscriptions.kind`) (030, 052, 055, 058, 059, 061, 063 and 072 changed nothing in them, nor did 065, 076 or 077, whose functions only the Edge Functions call (077's two `feedback` columns added by hand), nor 066 and 067, numbers and function bodies; 049's, 050's, 051's, 053's, 054's, 056's, 057's, 060's, 062's, 064's, 068's and 069's added by hand). Regenerate after every migration and re-append the hand-written block at the bottom (see the typecheck note) |
+| `database.types.ts` | Generated Supabase types, current to 075 (070's, 071's, 073's, 074's, 075's and 078's functions added by hand, and 075's `push_subscriptions.kind`) (030, 052, 055, 058, 059, 061, 063 and 072 changed nothing in them, nor did 065, 076 or 077, whose functions only the Edge Functions call (077's two `feedback` columns added by hand), nor 066 and 067, numbers and function bodies; 049's, 050's, 051's, 053's, 054's, 056's, 057's, 060's, 062's, 064's, 068's and 069's added by hand). Regenerate after every migration and re-append the hand-written block at the bottom (see the typecheck note) |
 
 ---
 
@@ -1087,6 +1099,7 @@ src/lib/vault-lock.ts              /  vault-lock.web.ts
 src/lib/on-device-model.ts         /  on-device-model.web.ts
 src/lib/on-device-reader.ts        /  on-device-reader.web.ts
 src/lib/gmail-device.ts            /  gmail-device.web.ts
+src/lib/google-key.ts              /  google-key.web.ts
 src/lib/photo-size.ts              /  photo-size.web.ts
 src/lib/picked-file.ts             /  picked-file.web.ts
 src/app/+html.tsx                     (web only — HTML shell, @font-face; NOT used by the single-page export)
@@ -1143,7 +1156,7 @@ Supabase, cloud-hosted. Three layers:
   user_agreements, vault_question_usage, user_keys, e2e_config,
   locked_vaults, vault_keys, vault_key_grants, sealed_documents,
   key_device_requests, key_unlocks, sealed_vault_items, contact_requests,
-  contact_recipients.
+  contact_recipients, account_key_unlocks, vault_invite_grants.
   RLS enabled.
 - **Layer 2 (private)** — one isolated schema per family (`family_<short_uuid>`)
   holding documents, document_metadata, document_chunks, expiry_alerts,
@@ -3138,6 +3151,49 @@ where it does not.
   Encryption keys shows all of it. If the documents key is picked by
   mistake at fingerprint sign-in, the button stays (`documentsKeyHere`,
   `app-lock.tsx`).
+- **The keys follow the person's Google account (078)**, the owner's ask
+  (12 December 2026): nobody keeps track of a key, nothing is lost with a
+  phone, and the phone's lock and backup key are left for where Google
+  cannot be asked. One tap, **Continue with Google** (Home's card in
+  `locked-vault-notices.tsx`, and first on the Encryption keys screen),
+  does whatever is needed (`continueWithGoogle()`): makes the keys, saves
+  them, or brings them to this device. The keys are sealed with a key made
+  of two parts (`keyFromAccountParts()`, HKDF over both). One part is a
+  small file in the hidden app folder of the person's own Google Drive
+  (`drive.appdata`, Google's narrowest Drive permission and a
+  non-sensitive scope; `asklocker-key-<project>-<user>.json`), which the
+  browser reads straight from Google; the other part and the sealed keys
+  are in `account_key_unlocks`. Google cannot open them (one part, no
+  documents) and nor can AskLocker (the other part). **Three rules keep
+  that true**: Google's permission is asked for in the browser only
+  (Google Identity Services' token client), never through Supabase's
+  sign-in, whose server would see it; it is never stored and never sent
+  to an Edge Function; and no lasting permission is ever asked for (no
+  offline access, no refresh token). The self-test fails on any of them.
+  The page also checks the permission is for the Google account AskLocker
+  is signed in with. It needs a tap, since browsers open Google's window
+  only from one; the first time, Google asks to allow it. The Google
+  account is then the way back: lost with it, and open to whoever
+  controls it, as signing in to AskLocker already is. **Google Cloud, by
+  the owner, per sign-in project**: enable the Google Drive API, and add
+  `drive.appdata` to the consent screen's scopes; the address must be one
+  of the client's Authorized JavaScript origins, as for Google's own
+  button. Not tried with a real Google account yet: DEV is the first.
+- **A vault's key is handed over with the invitation (078).** When an
+  admin invites someone who has keys, their app locks every version of
+  the vault's key for that person (`handKeysAfterInvite()` after
+  add-member and link-account, and `tendVault()` whenever an admin's app
+  opens the vault), through `grant_invite_key()`. The copies wait in
+  `vault_invite_grants`, which no client reads; a trigger on
+  `family_members` makes them the person's `vault_key_grants` when they
+  accept, so the vault opens at once, and a deferred trigger on
+  `family_invites` deletes them when the invitation is declined or
+  withdrawn. `vault_invite_key_status()` tells an admin of a locked vault
+  the invited account's id and public keys, which 037 otherwise keeps
+  from the family until the person accepts. Someone who was in the vault
+  before with other keys is let back in by an admin after joining (074),
+  not handed a key. Before 078, and for someone invited before they had
+  keys, the first member's app to open the vault lets them in, as before.
 - **A vault's key** (`src/lib/vault-lock.web.ts`): its owner locks it once
   (Settings › Your vaults › Lock it, `lock-vault.tsx`); each version is
   locked for each member (`vault_key_grants`). Whenever a member's app opens
@@ -3224,6 +3280,18 @@ where it does not.
   family cannot become a business, keys only where locking is on, new
   keys three times a day at most. 073 (not yet applied anywhere) took its
   own fixes in place.
+- **078 tested**: on a local Postgres with the tables it touches (every
+  permission, a yes, a no, keys changed in between, the vault deleted,
+  applied twice, the 023 sweep empty); the self-test pins the two-part
+  key and runs the Drive calls against a made-up Drive; QA's probes cover
+  the two tables and four functions (skipped until 078 is on DEV). By
+  hand, `qa/tools/google-key-flow.cjs` drives the built web app in
+  Chromium with Google and Supabase made up: a new account, a new device,
+  Home's card, another Google account, a missing or wrong Google part, and
+  that Google's permission and its part never reach AskLocker's side or
+  the browser's storage. The key handed over at an invitation is tested
+  in the database and in the crypto's self-tests, not yet in a browser.
+  Nothing has run with a real Google account yet.
 - **Tested**: 071 on a local Postgres (23 scenarios, the 023 sweep empty,
   applied twice); the device flows in Node against an in-memory server
   keeping 071's rules (18 flows: lock, seal, let in, search, open, share,

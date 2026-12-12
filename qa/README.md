@@ -100,6 +100,7 @@ cd qa && npm ci
 node run.mjs --plan --suite nightly      # what would run; no network
 node tools/selftest.mjs                   # matchers, judge, budget; offline
 node tools/check-fixtures.mjs             # fixtures read as the tests assume; offline
+node tools/google-key-flow.cjs ../dist     # by hand: "Continue with Google" (078) in a browser, Google and Supabase made up; see its header
 
 # live, against DEV (PROD is refused):
 export QA_SUPABASE_ANON_KEY=… QA_A_EMAIL=… QA_A_PASSWORD=… QA_B_EMAIL=… QA_B_PASSWORD=…

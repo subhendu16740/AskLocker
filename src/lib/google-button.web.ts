@@ -48,6 +48,11 @@ export function parseOrigins(raw: string): string[] {
 const CLIENT_ID = unquote(process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID ?? '');
 const ORIGINS = parseOrigins(process.env.EXPO_PUBLIC_GOOGLE_WEB_ORIGINS ?? '');
 
+/** The sign-in client's id, for the other things this page asks Google for (google-key.web.ts). Empty when not set. */
+export function googleClientId(): string {
+  return CLIENT_ID;
+}
+
 export function googleButtonAvailable(): boolean {
   if (!CLIENT_ID || typeof window === 'undefined') return false;
   return ORIGINS.includes(window.location.origin.toLowerCase());
