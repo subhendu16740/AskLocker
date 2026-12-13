@@ -515,7 +515,10 @@ button (see [Signing in](#signing-in--google-only-with-googles-own-button-where-
 The same two let a person's encryption keys follow their Google account
 (078, test builds; `src/lib/google-key.web.ts`). That client's Google Cloud
 project then also needs the Google Drive API enabled, and
-`drive.appdata` among the scopes on its consent screen.
+`drive.appdata` among the scopes on its consent screen, and, for the
+sign-in that sets up the key in the same step (`google-return.web.ts`),
+each site's `/keys` address among the client's Authorized redirect URIs
+(`https://dev.asklocker.pages.dev/keys`).
 
 and, optional, by `src/lib/gmail-device.web.ts` — Gmail import into a locked
 vault, which runs in the browser (see
@@ -967,6 +970,7 @@ src/
     index.tsx                # redirect -> /onboarding or /home
     onboarding.tsx           # 3-slide intro, then the agreement (062) in a sheet over the last slide: tick it and Finish to reach sign-in
     welcome.tsx              # after the first sign-in: Family, Business or Both (Both gives the drawer its switch)
+    keys.tsx                 # where Google sends the page back after the login's Continue with Google, test builds: signs in, sets up or brings the vault key, then Home (078)
     login.tsx                # sends anyone whose device has not agreed (062) to the intro's agreement first; Google; the first sign-in makes the account (google-sign-in.tsx: Google's own button on the web where set up); "Sign in with fingerprint" first where turned on (fingerprint-sign-in.tsx); test builds add email and password (password-sign-in.tsx)
     setup-family.tsx         # creating a vault: Family or Business at the top (051), and the first one
     notifications.tsx        # expiry alerts, uploads, invites, Family Plus
@@ -1061,7 +1065,8 @@ tabs. `(tabs)` is a layout group, so routes are `/home`, `/search`, `/upload`.
 | `photo-size.ts` / `.web.ts`, `file-bytes.ts` | The phone app's photos made small enough for the server's reader (under 950 KB), and a picked file's bytes on every platform (the phone app uploads bytes, not a Blob) |
 | `ocr-languages.ts` | The document-language picker list, and `resolveOcrLanguages()` which always appends English |
 | `vault-keys.ts` / `vault-keys.web.ts` | A person's encryption keys on this device (070, 071, test builds only): `ensureKeys()` makes them without a screen; kept twice in IndexedDB (`asklocker-keys`); `addPhoneLock()` / `unlockWithPhoneLock()` (a passkey's PRF), `startDeviceRequest()` / `pendingDeviceRequests()` / `approveDeviceRequest()` (the code from both devices' values, 074), `prepareBackupKey()` / `unlockWithRecoveryKey()`, `makeNewKeys()`, `continueWithGoogle()` / `stopKeepingKeysInGoogle()` (078: the keys kept in, or brought from, the person's Google account, one tap), `myDeviceIdentity()`, `forgetKeysOnThisDevice()` (also on deleting the account, and at sign-out on a shared computer: `setForgetKeysOnSignOut()`, `forgetKeysAtSignOut()` from `auth.tsx`, 074), `keysErrorText()`. Types in `vault-keys-types.ts`. See [Locked vaults](#locked-vaults--end-to-end-encryption-vault-by-vault-test-builds-only-070-071) |
-| `google-key.ts` / `google-key.web.ts`, `google-key-drive.ts` | A person's keys in their own Google account (078, test builds): `googleKeyAvailable()` (the sign-in client is set and this address is one Google was told), `warmGoogleKey()`, `googleKeyToken()` (Google Identity Services' token client: an hour's permission for Drive's hidden app folder, kept in the page's memory, never stored or sent to our servers; it opens Google's window, so it is called first thing in a tap). `google-key-drive.ts` is the Drive calls, pure, run by the self-test against a made-up Drive: `checkGoogleAccount()`, `readAccountParts()`, `ensureAccountPart()`, `removeAccountParts()` |
+| `google-key.ts` / `google-key.web.ts`, `google-key-drive.ts` | A person's keys in their own Google account (078, test builds): `googleKeyAvailable()` (the sign-in client is set and this address is one Google was told), `warmGoogleKey()`, `googleKeyToken()` (Google Identity Services' token client: an hour's permission for Drive's hidden app folder, kept in the page's memory, never stored or sent to our servers; it opens Google's window, so it is called first thing in a tap). `holdGoogleKeyToken()` keeps the one Google gave with the sign-in. `google-key-drive.ts` is the Drive calls, pure, run by the self-test against a made-up Drive: `checkGoogleAccount()`, `readAccountParts()`, `ensureAccountPart()`, `removeAccountParts()`, `driveRefusalText()` (Google's reason for a 403) |
+| `google-return.ts` / `google-return.web.ts` | Signing in and setting up the vault key in one step (078, test builds): `keysAtSignInAvailable()`, `startGoogleSignInWithKeys()` (the page to Google, `response_type=id_token token`, back to `/keys`), `captureGoogleReturn()` (from `supabase.ts`, before the client), `takeGoogleReturn()` (once, only for this tab's own `state`), `driveGranted()` |
 | `vault-lock.ts` / `vault-lock.web.ts` | Locked vaults (071, 073, 074): `lockVault()`, `tendVault()` (also each person's own older documents still readable; for an admin, the key handed to invited people, 078), `handKeysAfterInvite()` (078), `approveMember()`, `trustMember()` (074: after comparing key IDs), `vaultKeys()` (only versions whose maker signed them and whose key matches), `sealDocument()`, `readOnDevice()`, `overlaySealed()` (names, and whose a document is), `documentDetails()`, `openDocumentFile()`, `renameLockedDocument()` / `updateLockedDocument()` (whose and its category sealed too, 074), `safeMime()`, `searchLockedVaults()` (relations resolved from the opened tree), `lockedExpiries()`, `documentFileKeyText()` / `openSharedFile()`, `sealChat()` / `openChat()`, `moveOlderDocuments()`; 073's `overlayVaultNames()`, `openLockedTree()`, `sealPerson()`, `addSealedPerson()`, `sealTreeLinks()`, `lockedCards()` / `sealCard()`, `sealNoteBody()` / `openNoteBody()`, `moveVaultDetails()`, `lockedOverview()` |
 | `e2e-api.ts` | Locked vaults' database calls (071, 073, 074, 078), nothing else |
 | `local-search.ts` | Search on the phone, pure: 8-bit vectors (`packVector()`), `rankPassages()` (0.7 meaning, 0.3 words, four a document) |
@@ -1100,6 +1105,7 @@ src/lib/on-device-model.ts         /  on-device-model.web.ts
 src/lib/on-device-reader.ts        /  on-device-reader.web.ts
 src/lib/gmail-device.ts            /  gmail-device.web.ts
 src/lib/google-key.ts              /  google-key.web.ts
+src/lib/google-return.ts           /  google-return.web.ts
 src/lib/photo-size.ts              /  photo-size.web.ts
 src/lib/picked-file.ts             /  picked-file.web.ts
 src/app/+html.tsx                     (web only — HTML shell, @font-face; NOT used by the single-page export)
@@ -3171,14 +3177,36 @@ where it does not.
   to an Edge Function; and no lasting permission is ever asked for (no
   offline access, no refresh token). The self-test fails on any of them.
   The page also checks the permission is for the Google account AskLocker
-  is signed in with. It needs a tap, since browsers open Google's window
-  only from one; the first time, Google asks to allow it. The Google
+  is signed in with. **It happens at sign-in, with nothing to tap**
+  (13 December 2026, the owner's ask: encryption set up at sign-up, and a
+  new device simply signs in): in test builds the login's Continue with
+  Google sends the page to Google itself (`google-return.web.ts`),
+  asking in one step for who the person is and for the hidden folder
+  (`response_type=id_token token`). Google asks once, at sign-up, and
+  after that answers at once. It answers after `/keys`'s `#`, which no
+  server sees; `captureGoogleReturn()` takes it out of the address before
+  the Supabase client is made (and supabase-js is told `/keys` is never
+  its own sign-in); `keys.tsx` signs in with the ID token
+  (`signInWithIdToken`, as Google's own button) and, with the Drive
+  permission held in the page's memory (`holdGoogleKeyToken()`), sets up
+  the keys or brings them here, then goes Home. A `/keys` address this
+  tab did not start (its `state`) signs nobody in. Not the redirect
+  sign-in through Supabase with an extra scope: Supabase's server would
+  hold the permission, and so both parts. Where there was no Google
+  sign-in (fingerprint, the test form) or it failed, Home's card and
+  Encryption keys offer **Continue with Google**, a tap that opens
+  Google's small window. Production keeps Google's own button until
+  locking is on there. The Google
   account is then the way back: lost with it, and open to whoever
   controls it, as signing in to AskLocker already is. **Google Cloud, by
   the owner, per sign-in project**: enable the Google Drive API, and add
   `drive.appdata` to the consent screen's scopes; the address must be one
   of the client's Authorized JavaScript origins, as for Google's own
-  button. Not tried with a real Google account yet: DEV is the first.
+  button, and its `/keys` one of the Authorized redirect URIs. A 403 from
+  Drive says Google's own reason (`driveRefusalText()`): the API off in
+  the sign-in project, with its number, was the first real test's. On DEV
+  since 13 December 2026, with a real Google account: set up, and the
+  same key brought to a second browser.
 - **A vault's key is handed over with the invitation (078).** When an
   admin invites someone who has keys, their app locks every version of
   the vault's key for that person (`handKeysAfterInvite()` after
@@ -3287,8 +3315,10 @@ where it does not.
   the two tables and four functions (skipped until 078 is on DEV). By
   hand, `qa/tools/google-key-flow.cjs` drives the built web app in
   Chromium with Google and Supabase made up: a new account, a new device,
-  Home's card, another Google account, a missing or wrong Google part, and
-  that Google's permission and its part never reach AskLocker's side or
+  Home's card, another Google account, a missing or wrong Google part,
+  signing in and getting the key in one step (a new account and a new
+  device, and a `/keys` link nobody started), and that Google's
+  permission and its part never reach AskLocker's side, the address or
   the browser's storage. The key handed over at an invitation is tested
   in the database and in the crypto's self-tests, not yet in a browser.
   Nothing has run with a real Google account yet.

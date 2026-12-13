@@ -44,6 +44,7 @@ const db = { identity: null, account: null, registered: 0, saved: 0 };
 const drive = { email: USER.email, files: [], clock: 0 };
 const toSupabase = [];   // everything the page sent to AskLocker's side
 const gisCalls = [];
+const authorizeCalls = [];
 
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*' };
 const json = (route, status, body) => route.fulfill({ status, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -127,16 +128,26 @@ const GIS = `window.google = { accounts: { id: { initialize() {}, renderButton()
   } }; },
   hasGrantedAllScopes(r, s) { return String(r.scope || '').split(' ').includes(s); } } } };`;
 
-async function device(browser, name) {
+async function device(browser, name, { signedIn = true } = {}) {
   const context = await browser.newContext({ viewport: { width: 420, height: 900 } });
-  await context.addInitScript(([ref, sess, uid, version]) => {
-    localStorage.setItem(`sb-${ref}-auth-token`, JSON.stringify(sess));
+  await context.addInitScript(([ref, sess, uid, version, inside]) => {
+    if (inside && !sessionStorage.getItem('test:out')) localStorage.setItem(`sb-${ref}-auth-token`, JSON.stringify(sess));
     localStorage.setItem(`fv:agreement:${uid}`, JSON.stringify({ version, recorded: true, at: new Date().toISOString() }));
     localStorage.setItem('fv:agreement', JSON.stringify({ version, at: new Date().toISOString(), pending: false }));
-  }, ['tkqsfoppwlyupentuixy', session, USER.id, AGREEMENT]);
+  }, ['tkqsfoppwlyupentuixy', session, USER.id, AGREEMENT, signedIn]);
   await context.exposeFunction('__gis', (call) => gisCalls.push({ device: name, ...call }));
   await context.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: GIS }));
   await context.route('https://www.googleapis.com/**', google);
+  // Google's sign-in page, for the sign-in that also sets up the key (google-return.web.ts):
+  // it answers at once, as Google does once the person has said yes, after /keys's `#`.
+  await context.route('https://accounts.google.com/o/oauth2/v2/auth**', (r) => {
+    const q = new URL(r.request().url()).searchParams;
+    authorizeCalls.push({ device: name, ...Object.fromEntries(q) });
+    const idToken = `${b64({ alg: 'RS256' })}.${b64({ iss: 'https://accounts.google.com', aud: q.get('client_id'), sub: 'google-sub', email: USER.email, nonce: q.get('nonce') })}.sig`;
+    const answer = new URLSearchParams({ state: q.get('state'), access_token: 'good-google-token', token_type: 'Bearer', expires_in: '3599',
+      scope: `email profile openid ${q.get('scope').includes('drive.appdata') ? 'https://www.googleapis.com/auth/drive.appdata' : ''}`.trim(), id_token: idToken });
+    return r.fulfill({ status: 302, headers: { location: `${q.get('redirect_uri')}#${answer}` } });
+  });
   await context.route(`${SUPA}/**`, supabase);
   await context.route(/^wss?:\/\//, (r) => r.abort());
   const page = await context.newPage();
@@ -236,7 +247,54 @@ const ok = (cond, what) => { if (!cond) throw new Error(`FAILED: ${what}`); cons
     ok(keyId4 === keyId1, 'one tap on Home brought the same keys to this device');
     d3.errors.push(...d4.errors);
 
-    const errs = [...d1.errors, ...d2.errors, ...d3.errors];
+    // ── Device 5: signed out; Continue with Google on the login signs in AND brings the key ──
+    const d5 = await device(browser, 'laptop', { signedIn: false });
+    const toSupabaseBefore = toSupabase.length;
+    await d5.page.goto(`${ORIGIN}/login`);
+    await d5.page.getByText('Continue with Google', { exact: true }).first().click();
+    await d5.page.waitForURL(`${ORIGIN}/home`, { timeout: 30000 });
+    const a5 = authorizeCalls.at(-1);
+    ok(a5?.device === 'laptop' && a5.response_type === 'id_token token' && a5.redirect_uri === `${ORIGIN}/keys`,
+      "the login asked Google for the sign-in and the permission in one step, back to /keys");
+    ok(a5.scope.split(' ').includes('https://www.googleapis.com/auth/drive.appdata') && !/access_type|offline|prompt/.test(Object.keys(a5).join(' ')),
+      'only the hidden folder besides who they are, and no lasting permission');
+    const signIn = toSupabase.slice(toSupabaseBefore).find((r) => r.url.includes('/auth/v1/token') && r.url.includes('id_token'));
+    ok(!!signIn, 'Supabase was given the ID token to sign in');
+    const raw = JSON.parse(signIn.body).nonce;
+    const { createHash } = require('crypto');
+    ok(createHash('sha256').update(raw).digest('hex') === a5.nonce, "Supabase got the raw one-time value whose hash Google put in the token");
+    await d5.page.goto(`${ORIGIN}/settings/encryption`);
+    const keyId5 = (await d5.page.getByText(/^Key ID /).first().textContent()).trim();
+    ok(keyId5 === keyId1, 'signing in on a new device brought the same keys, with no tap after Google');
+    ok(db.registered === 1, 'no new keys were made');
+    await shot(d5.page, '7-signed-in-with-key.png');
+
+    // ── Device 6: a brand-new account: the key is made at sign-up ──
+    db.identity = null; db.account = null; drive.files.splice(0);
+    const d6 = await device(browser, 'new person', { signedIn: false });
+    await d6.page.goto(`${ORIGIN}/login`);
+    await d6.page.getByText('Continue with Google', { exact: true }).first().click();
+    await d6.page.waitForURL(`${ORIGIN}/home`, { timeout: 30000 });
+    ok(db.registered === 2 && db.saved >= 2 && drive.files.length === 1, 'at sign-up the keys were made, and kept in the Google account and with AskLocker');
+    await d6.page.goto(`${ORIGIN}/settings/encryption`);
+    await d6.page.getByText('Your keys are on this device').waitFor({ timeout: 30000 });
+    ok(true, 'Encryption keys shows them ready, with nothing tapped there');
+
+    // ── /keys keeps nothing of Google's, and the address never shows it ──
+    for (const d of [d5, d6]) {
+      const left = await d.page.evaluate(() => location.href + JSON.stringify(Object.entries(localStorage)) + JSON.stringify(Object.entries(sessionStorage)));
+      ok(!left.includes('good-google-token') && !left.includes('id_token'), "Google's tokens are not in the address or the browser's storage");
+    }
+    const sentAll = toSupabase.map((r) => r.url + r.body + r.headers).join('\n');
+    ok(!sentAll.includes('good-google-token'), "the Drive permission still never reached AskLocker's side");
+
+    // ── A /keys address nobody started is refused ──
+    const d7 = await device(browser, 'stranger link', { signedIn: false });
+    await d7.page.goto(`${ORIGIN}/keys#state=forged&id_token=x.y.z&access_token=good-google-token&scope=openid`);
+    await d7.page.waitForURL(`${ORIGIN}/login`, { timeout: 30000 });
+    ok(!toSupabase.slice(-5).some((r) => r.body.includes('x.y.z')), "a /keys link not started in this tab signs nobody in");
+
+    const errs = [...d1.errors, ...d2.errors, ...d3.errors, ...d5.errors, ...d6.errors, ...d7.errors];
     ok(errs.length === 0, `no page errors${errs.length ? `: ${errs.slice(0, 3).join(' | ')}` : ''}`);
     console.log('\nAll flows passed.');
   } finally {

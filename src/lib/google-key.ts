@@ -10,6 +10,8 @@ export function googleKeyAvailable(): boolean {
 
 export function warmGoogleKey(): void {}
 
+export function holdGoogleKeyToken(_email: string, _token: string, _expiresIn: number): void {}
+
 export function forgetGoogleKeyToken(): void {}
 
 export async function googleKeyToken(_email: string): Promise<string> {
