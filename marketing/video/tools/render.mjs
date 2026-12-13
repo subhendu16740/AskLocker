@@ -66,7 +66,7 @@ const stills = opt('stills', null);
 const size = orientation === 'portrait' ? { width: 1080, height: 1920 } : { width: 1920, height: 1080 };
 const short = flag('short');
 const film = opt('film', 'family');
-if (!['family', 'nri', 'business', 'features', 'privacy', 'locked', 'locked-business', 'why'].includes(film)) throw new Error(`--film is family, nri, business, features, privacy, locked, locked-business or why, not ${film}`);
+if (!['family', 'nri', 'business', 'features', 'privacy', 'locked', 'locked-business', 'why', 'keys'].includes(film)) throw new Error(`--film is family, nri, business, features, privacy, locked, locked-business, why or keys, not ${film}`);
 // --ui: the film's words in an Indian language (src/i18n.js); the family
 // film's voice scene speaks it too, unless --lang names another.
 const ui = opt('ui', '');

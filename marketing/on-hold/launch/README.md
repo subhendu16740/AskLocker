@@ -5,7 +5,7 @@
 > today, so they are in [`../../why-asklocker/`](../../why-asklocker/); the
 > numbers here still start at 07.
 >
-> **07 to 51 are embargoed.** They say what AskLocker will do once
+> **07 to 53 are embargoed.** They say what AskLocker will do once
 > end-to-end encryption ships: documents locked on the family's own phones,
 > nobody at AskLocker able to open them. That is **planned, not live**
 > (target around February 2027, a target, not a promise). Until the owner
@@ -103,7 +103,27 @@ sends one record where a family has the emergency card).
 | 50 | [Business: sending one record](./50-reel-business-sending-one-record-launch.mp4) · [no music](./no-music/50-reel-business-sending-one-record-launch.mp4) · [cover](./covers/50-reel-business-sending-one-record-launch.png) | Send that one file. The vault stays locked. | A 7-day link to the bill for the CA, which carries that one file's key | 0:16 |
 | 51 | [Business: adding your team](./51-reel-business-adding-your-team-launch.mp4) · [no music](./no-music/51-reel-business-adding-your-team-launch.mp4) · [cover](./covers/51-reel-business-adding-your-team-launch.png) | They tap Accept. They're in. | Pooja, the CA, accepts Arora Electric's invitation, and its records are on her Home | 0:16 |
 
-Every launch video (07 to 51) ends on **"AskLocker. Ask your documents
+### The key explainer (52 and 53)
+
+| # | Film | Length |
+|---|---|---|
+| 52–53 | **How your key works**, in plain words a ten-year-old follows: nine questions, each answered while a picture shows it. Your phone locks a paper before it leaves; only your family has the vault's key, on their own phones; your own key sits in a locked box that needs two halves of a key, one in a private corner of the account you sign in with and one kept by AskLocker; one half alone opens nothing; only your phone, when you sign in, brings them together; a new phone gets your key back by signing in, with nothing to remember; Maa gets a copy only her phone can open; asking a question; what AskLocker can see. Names no company. [16:9](./52-film-how-your-key-works-16x9-launch.mp4) · [9:16](./53-film-how-your-key-works-9x16-launch.mp4) · covers [16:9](./covers/52-film-how-your-key-works-16x9-launch.png), [9:16](./covers/53-film-how-your-key-works-9x16-launch.png) | 2:16 |
+
+Made on 13 December 2026 from the key design of 078 (keys that follow the
+account you sign in with, and a vault's key handed over with the
+invitation; `docs/end-to-end-encryption.md`, "A person's keys"). Like
+everything here, it is not posted until the launch has shipped and the
+outside review is done. Its claims, and where each comes from, are in
+`../../video/src/keys.js`.
+
+**Since 078, some of 07 to 51 are out of date.** They show the Recovery
+Key as the way back to a new phone: the launch film's "a new phone" scene
+and its closing line (19 to 22), and the reels "Your key, your way back"
+(43, 49). Since 078 the way back is simply signing in, and the Recovery Key
+is an optional extra behind "Other ways". Make those again from the new
+design before the launch; the explainer (52, 53) already tells it.
+
+Every launch video (07 to 53) ends on **"AskLocker. Ask your documents
 anything. Only your family can open them."** (a business's: "Ask your
 records anything. Only your team can open them.").
 

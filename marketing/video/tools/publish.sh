@@ -46,8 +46,10 @@
 # usage: tools/publish.sh             everything
 #        tools/publish.sh everyday    the everyday moments alone, and
 #        tools/publish.sh fineprint   the fine-print shorts alone, and
-#        tools/publish.sh findit      the Find it shorts alone (on a machine
-#                                     whose out/ holds only those)
+#        tools/publish.sh findit      the Find it shorts alone, and
+#        tools/publish.sh keys        the key explainer alone, as 52 and 53 of
+#                                     the launch set (on a machine whose out/
+#                                     holds only those)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 DEST=..
@@ -86,7 +88,19 @@ askset() {
 everyday() { askset everyday EVERYDAY everyday; }
 fineprint() { askset fineprint FINEPRINT fine-print; }
 findit() { askset findit FINDIT find-it flat; }
+# The key explainer (tools/keys.sh), 52 and 53 of the launch set.
+keys() {
+  local n=52 shape
+  mkdir -p "$DEST/on-hold/launch/covers"
+  for shape in 16x9 9x16; do
+    [ -e "out/asklocker-keys-$shape-launch.mp4" ] && cp "out/asklocker-keys-$shape-launch.mp4" "$DEST/on-hold/launch/$n-film-how-your-key-works-$shape-launch.mp4"
+    [ -e "out/posters/asklocker-keys-$shape-cover-launch.png" ] && cp "out/posters/asklocker-keys-$shape-cover-launch.png" "$DEST/on-hold/launch/covers/$n-film-how-your-key-works-$shape-launch.png"
+    n=$((n + 1))
+  done
+  ls "$DEST/on-hold/launch" | grep how-your-key || true
+}
 case "${1:-}" in
+  keys) keys; exit 0 ;;
   everyday) everyday; exit 0 ;;
   fineprint) fineprint; exit 0 ;;
   findit) findit; exit 0 ;;
@@ -272,6 +286,13 @@ for r in locker:the-locker-on-your-phone who:who-can-open-it asking:asking-witho
   put "out/asklocker-locked-$key-9x16-launch.mp4" "$N-reel-$name-launch.mp4"
   put "out/asklocker-locked-$key-9x16-launch-sfx-only.mp4" "no-music/$N-reel-$name-launch.mp4"
   put "out/posters/asklocker-locked-$key-cover-launch.png" "covers/$N-reel-$name-launch.png"
+done
+
+# 52-53: the key explainer (tools/keys.sh): how your own key is kept, since 078.
+for shape in 16x9 9x16; do
+  step
+  put "out/asklocker-keys-$shape-launch.mp4" "$N-film-how-your-key-works-$shape-launch.mp4"
+  put "out/posters/asklocker-keys-$shape-cover-launch.png" "covers/$N-film-how-your-key-works-$shape-launch.png"
 done
 
 for d in family/films family/shorts family/posters nri/films business/films business/shorts business/posters \

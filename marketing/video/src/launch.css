@@ -190,3 +190,45 @@
 .locked-biz .on-dark .big-em { color: #D9A04A; }
 /* A reel's question, balanced over its lines in 9:16 ("What happens when / I add a bill?"). */
 .portrait.locked-biz .pv-qa .why-t { text-wrap: balance; }
+
+/* ─── The key explainer (src/keys.js, src/keys-screens.js) ────────────── */
+/* Your own key: the box AskLocker keeps, a key in two halves, and the phone
+   where they meet. Laid out on a 900 by 900 board; the film moves the box
+   and the halves between SPOTS. */
+.ky-halves { width: 900px; height: 900px; }
+.ky-phone, .ky-old { z-index: 1; } .ky-box { z-index: 2; } .ky-half { z-index: 3; }
+.ky-card { position: absolute; top: 0; width: 400px; height: 284px; display: flex; flex-direction: column; gap: 10px; padding: 22px 24px; border-radius: 26px;
+  background: #fff; box-shadow: 0 30px 70px -30px rgba(21, 32, 54, 0.32); border: 1px solid rgba(42, 61, 102, 0.07); box-sizing: border-box; }
+.ky-a { left: 0; } .ky-b { left: 500px; }
+.ky-card > div b { display: block; font: 700 26px/1.15 var(--display); color: var(--film-ink); letter-spacing: -0.01em; }
+.ky-card > div span { display: block; margin-top: 4px; font: 400 20px/1.3 var(--display); color: var(--film-sub); }
+.ky-card-ic { position: relative; width: 52px; height: 52px; flex-shrink: 0; border-radius: 16px; display: grid; place-items: center; background: var(--blue-50); }
+.ky-card { flex-direction: row; align-items: flex-start; gap: 14px; }
+.ky-badge { position: absolute; right: -8px; bottom: -8px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--coral); }
+.ky-box { position: absolute; left: 310px; top: 316px; width: 280px; height: 188px; box-sizing: border-box; border-radius: 26px; background: var(--navy);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #fff;
+  box-shadow: 0 30px 60px -24px rgba(21, 32, 54, 0.6); }
+.ky-box b { font: 700 25px/1.1 var(--display); margin-top: 6px; }
+.ky-box > span:not(.ky-box-lock) { font: 400 17px/1.2 var(--display); color: rgba(255, 255, 255, 0.75); }
+.ky-box-lock { display: grid; place-items: center; height: 60px; }
+.ky-box-lock.open { position: absolute; top: 26px; left: 50%; transform: translateX(-50%); }
+.ky-no { position: absolute; right: -16px; top: -16px; width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; background: #DC2626;
+  box-shadow: 0 10px 22px -8px rgba(220, 38, 38, 0.8); }
+.ky-phone { position: absolute; left: 150px; top: 650px; width: 600px; height: 250px; box-sizing: border-box; padding: 18px 22px; border-radius: 30px;
+  background: #fff; border: 3px solid var(--film-ink); box-shadow: 0 30px 70px -30px rgba(21, 32, 54, 0.4); }
+.ky-phone-h { display: flex; align-items: center; gap: 10px; font: 700 18px/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--coral); }
+.ky-phone-ok { position: absolute; left: 22px; right: 22px; bottom: 16px; display: flex; align-items: center; justify-content: center; gap: 10px;
+  font: 600 22px/1.2 var(--display); color: #15803D; }
+.ky-vaults { position: absolute; left: 22px; right: 22px; top: 62px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.ky-vaults span { display: inline-flex; align-items: center; gap: 10px; padding: 12px 22px; border-radius: 999px; background: #F0FDF4; border: 2px solid #BBF7D0;
+  font: 600 24px/1 var(--display); color: var(--film-ink); }
+.ky-old { position: absolute; left: 330px; top: 670px; width: 240px; height: 210px; box-sizing: border-box; border-radius: 30px; border: 3px dashed #CBD2DE;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: #F8FAFC; }
+.ky-old b { font: 700 22px/1.1 var(--display); color: var(--film-sub); }
+.ky-old span { font: 400 18px/1 var(--display); color: #9CA3AF; }
+.ky-old i { position: absolute; right: -12px; top: -12px; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: #DC2626; }
+.ky-half { position: absolute; left: 330px; top: 542px; width: 240px; height: 96px; }
+.ky-half svg { display: block; filter: drop-shadow(0 10px 14px rgba(21, 32, 54, 0.25)); }
+.ky-half-t { position: absolute; top: 102px; font: 700 16px/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--film-sub); white-space: nowrap; }
+.ky-h1 .ky-half-t { left: 36px; } .ky-h2 .ky-half-t { right: 30px; }
+.ky-invite .lk-node.yes { border-color: #BBF7D0; background: #F0FDF4; }

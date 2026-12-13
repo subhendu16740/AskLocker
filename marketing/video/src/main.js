@@ -10,7 +10,9 @@
 // &claims=launch and is never posted before the launch; ?film=locked-business
 // is the same film for a business (src/locked-screens.js). ?film=why is why
 // AskLocker was made, with &reel=founder, family or business (src/why.js).
+// ?film=keys is the key explainer (src/keys.js): who can open a locked vault,
+// and how your own key is kept; like the launch film, it needs &claims=launch.
 const asked = new URLSearchParams(location.search).get('film');
-const film = ['business', 'nri', 'features', 'privacy', 'locked', 'locked-business', 'why'].includes(asked) ? asked : 'family';
-document.title = { business: 'AskLocker for Business', nri: 'AskLocker for families abroad', features: 'AskLocker features', privacy: 'What happens to your documents', locked: 'Locked on your phone', 'locked-business': 'Locked on your phone, for Business', why: 'Why we built AskLocker' }[film] ?? 'AskLocker for families';
+const film = ['business', 'nri', 'features', 'privacy', 'locked', 'locked-business', 'why', 'keys'].includes(asked) ? asked : 'family';
+document.title = { business: 'AskLocker for Business', nri: 'AskLocker for families abroad', features: 'AskLocker features', privacy: 'What happens to your documents', locked: 'Locked on your phone', 'locked-business': 'Locked on your phone, for Business', why: 'Why we built AskLocker', keys: 'How your key works' }[film] ?? 'AskLocker for families';
 await import(`./${{ nri: 'family', 'locked-business': 'locked' }[film] ?? film}.js`);

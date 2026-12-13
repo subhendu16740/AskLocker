@@ -28,6 +28,8 @@ const NEEDED = [
   'rotate-ccw', 'unlock', 'printer', 'x-circle', 'hash', 'life-buoy', 'save', 'file', 'package',
   // The everyday shorts (src/everyday.js): passports and travel
   'globe',
+  // The key explainer (src/keys.js): the account you sign in with
+  'user',
 ];
 const missing = NEEDED.filter(n => !icons[n]);
 if (missing.length) throw new Error(`Unknown Feather icons: ${missing.join(', ')}`);

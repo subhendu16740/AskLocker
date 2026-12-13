@@ -843,6 +843,29 @@ the first answer and the callout.
 ./tools/publish.sh findit             # -> marketing/find-it/<me|family|business>/ alone
 ```
 
+## How your key works
+
+The key explainer (the owner's ask, 13 December 2026): a film a ten-year-old
+can follow, saying that nobody at AskLocker can open a locked vault, and the
+logic behind a person's own key since 078, without naming any company. Launch
+only, like the launch film: `?film=keys&claims=launch`, never posted before
+the launch has shipped and the outside review is done.
+
+It reuses the launch film's cold open, its locking, asking and "what we can
+see" pictures (`src/locked-screens.js`), and adds its own
+(`src/keys-screens.js`): who has the vault's key, the invitation, and the
+board where a person's own key is kept. On that board the key box sits with
+AskLocker; a key cracks into two halves, one going to "the account you sign
+in with", one to AskLocker; each half alone fails at the box; then the
+phone brings the box and both halves together, and the box opens there. The
+same board runs across three scenes, and again for a new phone. Nine
+questions, about 2:16, in both shapes.
+
+```bash
+./tools/keys.sh                       # both shapes, with sound (-14.5 LUFS), and their covers
+./tools/publish.sh keys               # -> marketing/on-hold/launch/52-53
+```
+
 ## In India's languages
 
 The family film and the business film, 16:9, in the app's nine Indian
