@@ -14,6 +14,7 @@ import { View, Text, TouchableOpacity, ActivityIndicator, Image, StyleSheet } fr
 import { useAuth } from '../lib/auth';
 import { googleButtonAvailable, googleButtonReason, renderGoogleButton } from '../lib/google-button';
 import { noteSignInStarted } from '../lib/app-lock-device';
+import { keysAtSignInAvailable, startGoogleSignInWithKeys } from '../lib/google-return';
 import { color, radius, size, space, type } from '../constants/design';
 
 let reasonTold = false;
@@ -22,7 +23,11 @@ export function GoogleSignIn({ onSignedIn }: { onSignedIn: () => void }) {
   const { signInWithGoogle, signInWithGoogleToken } = useAuth();
   // Google's button could not be drawn: its script blocked, unreachable or too slow.
   const [drawFailed, setDrawFailed] = useState(false);
-  const ownButton = googleButtonAvailable() && !drawFailed;
+  // Test builds: sign in and set up the vault key in one step, so this
+  // button goes to Google itself (google-return.web.ts), not Google's own
+  // button, which can only sign in.
+  const withKeys = keysAtSignInAvailable();
+  const ownButton = googleButtonAvailable() && !drawFailed && !withKeys;
   const box = useRef<View>(null);
   const [width, setWidth] = useState(0);
   // A new round draws the button again, with a fresh one-time value.
@@ -36,7 +41,9 @@ export function GoogleSignIn({ onSignedIn }: { onSignedIn: () => void }) {
   useEffect(() => {
     if (reasonTold) return;
     reasonTold = true;
-    console.info('[Google sign-in]', googleButtonReason());
+    console.info('[Google sign-in]', keysAtSignInAvailable()
+      ? `Continue with Google signs in and sets up the vault key, for ${window.location.origin} (test builds)`
+      : googleButtonReason());
   }, []);
 
   useEffect(() => {
@@ -70,6 +77,15 @@ export function GoogleSignIn({ onSignedIn }: { onSignedIn: () => void }) {
   const redirect = async () => {
     setBusy(true);
     setProblem(null);
+    if (withKeys) {
+      try {
+        await startGoogleSignInWithKeys();
+      } catch (err) {
+        setBusy(false);
+        setProblem(`Google sign-in didn't start: ${(err as Error)?.message ?? err}`);
+      }
+      return;
+    }
     // The page that comes back signed in has just signed in: the lock (app-lock.tsx) leaves it open.
     noteSignInStarted();
     const { error } = await signInWithGoogle();

@@ -2267,6 +2267,24 @@ await test("e2e: the Google account's part is one small file in Drive's hidden f
   assert.ok(!/supabase|functions\.invoke|localStorage|sessionStorage|storageSet/.test(text.replace(/\/\/.*$/gm, '')),
     "the permission and the Google part are never stored, and never sent to AskLocker's servers");
   assert.ok(!/access_type|offline|refresh_token/.test(text), 'no lasting permission is asked for: an hour, in the page, and gone');
+
+  // Signing in and setting up the key in one step (google-return.web.ts): Google's answer comes back after
+  // the `#`, which no server sees; the Drive permission is not stored; and it is taken out of the address
+  // before the Supabase client is made, so supabase-js never reads it.
+  const ret = readFileSync(new URL('../../src/lib/google-return.web.ts', import.meta.url), 'utf8');
+  const retCode = ret.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  assert.ok(/response_type: 'id_token token'/.test(retCode) && !/response_mode/.test(retCode), "Google answers after the '#', never in the query a server logs");
+  assert.ok(!/access_type|offline|refresh_token|prompt:/.test(retCode), 'no lasting permission, and Google asks only the first time');
+  assert.ok(!/supabase/i.test(retCode), "the sign-in's Google side never talks to AskLocker's servers itself");
+  assert.ok(!/(localStorage|sessionStorage)[^;]*access/i.test(retCode) && /setItem\(STARTED, JSON\.stringify\(\{ state, nonce: raw, at/.test(retCode),
+    'only the one-time values are kept in the tab, never a token');
+  const supa = readFileSync(new URL('../../src/lib/supabase.ts', import.meta.url), 'utf8');
+  assert.ok(supa.indexOf('captureGoogleReturn();') > 0 && supa.indexOf('captureGoogleReturn();') < supa.indexOf('createClient<'),
+    "Google's answer leaves the address before supabase-js reads it");
+  assert.ok(/url\.pathname !== RETURN_PATH/.test(supa), 'and supabase-js never treats /keys as its own sign-in');
+  const keysScreen = readFileSync(new URL('../../src/app/keys.tsx', import.meta.url), 'utf8');
+  assert.ok(/holdGoogleKeyToken\(user\.email, answer\.accessToken!/.test(keysScreen)
+    && /signInWithGoogleToken\(answer\.idToken, nonce\)/.test(keysScreen), 'the ID token goes to sign in, the Drive permission only to this page\'s memory');
 });
 
 await test('e2e: a device keeps a copy only its own key opens, and the old backup format still opens', async () => {

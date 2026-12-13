@@ -170,9 +170,21 @@ The owner's, 3 and 4 November 2026.
    - The page checks the permission is for the same Google account
      AskLocker is signed in with, so a key never lands in someone else's
      Drive.
-   - It needs a tap because browsers open Google's small window only from
-     one. The first time, Google asks the person to allow it; after that
-     the window closes by itself.
+   - **It happens at sign-in** (13 December 2026, the owner's ask). The
+     login's Continue with Google sends the page to Google, asking in one
+     step for who the person is and for the hidden folder
+     (`src/lib/google-return.web.ts`). Google asks once, at sign-up; on
+     every later sign-in it answers at once. Its answer comes back after
+     the `#` of `/keys`, which no server sees, and is taken out of the
+     address before anything else reads it; the ID token signs the person
+     in (Supabase checks it, as for Google's own button), and the Drive
+     permission, kept in the page's memory, sets up the keys at sign-up or
+     brings them to a new device. Nothing to tap. Not Supabase's redirect
+     sign-in with an extra scope: its server would then hold the
+     permission, and both parts.
+   - Where there was no Google sign-in (fingerprint sign-in, the test
+     form), Home and Settings offer **Continue with Google**, a tap that
+     opens Google's small window (browsers open one only from a tap).
    - **Lost every device:** sign in with Google on a new one, tap
      Continue, and every vault is back, the personal vault included. The
      key is lost only with the Google account itself, and then nobody

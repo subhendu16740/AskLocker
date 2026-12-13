@@ -52,6 +52,14 @@ export function warmGoogleKey(): void {
 
 let held: { email: string; token: string; until: number } | null = null;
 
+/**
+ * The permission Google gave along with the sign-in (google-return.web.ts),
+ * so setting up or bringing back the key needs no window of its own.
+ */
+export function holdGoogleKeyToken(email: string, token: string, expiresIn: number): void {
+  held = { email: email.trim().toLowerCase(), token, until: Date.now() + (Number(expiresIn) || 3000) * 1000 };
+}
+
 /** Forgets the permission this page holds (sign-out). */
 export function forgetGoogleKeyToken(): void {
   held = null;

@@ -27,6 +27,10 @@ function AuthGate() {
     // A shared document (036) is for anyone with the link, signed in or not:
     // neither sent to sign in nor sent Home.
     if (seg === 's') return;
+    // Google's return from signing in (keys.tsx) signs in, sets up the vault
+    // key, then goes Home itself: sent Home at the sign-in, it would leave
+    // the key half made.
+    if (seg === 'keys') return;
     // A route missing here sends a signed-in person to /home — which, for
     // gmail-import, would throw away the code Google just sent back.
     const inProtectedRoute = seg === '(tabs)' || seg === 'document' || seg === 'family' || seg === 'settings' || seg === 'setup-family' || seg === 'notifications' || seg === 'gmail-import' || seg === 'reminders' || seg === 'saved-chats' || seg === 'family-tree' || seg === 'person' || seg === 'emergency' || seg === 'plus' || seg === 'documents' || seg === 'delete-vault' || seg === 'make-business' || seg === 'lock-vault' || seg === 'overview' || seg === 'notes' || seg === 'welcome';
@@ -104,6 +108,7 @@ export default function RootLayout() {
           <Stack.Screen name="index" />
           <Stack.Screen name="onboarding" />
           <Stack.Screen name="login" />
+          <Stack.Screen name="keys" />
           <Stack.Screen name="welcome" />
           <Stack.Screen name="setup-family" />
           <Stack.Screen name="(tabs)" />
