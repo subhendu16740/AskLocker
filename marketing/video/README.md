@@ -861,9 +861,17 @@ phone brings the box and both halves together, and the box opens there. The
 same board runs across three scenes, and again for a new phone. Nine
 questions, about 2:16, in both shapes.
 
+Its six reels (`&reel=`, the owner's ask, 13 December 2026: most people
+never watch the whole film) each answer one question on their own: `read`
+(can AskLocker read my papers?), `key` (where my key is kept), `newphone`,
+`family`, `ai` (does the AI read my documents?) and `sees`. Each is daylight
+from its first frame; `read` and `ai` open on the question in people's own
+words (`hook`), since their first scene asks another. 17 to 39 seconds.
+
 ```bash
-./tools/keys.sh                       # both shapes, with sound (-14.5 LUFS), and their covers
-./tools/publish.sh keys               # -> marketing/on-hold/launch/52-53
+./tools/keys.sh                       # the film in both shapes (-14.5 LUFS), the six reels (-13 LUFS), their covers
+./tools/keys.sh key ai                # some of them
+./tools/publish.sh keys               # -> marketing/on-hold/launch/52-59
 ```
 
 ## In India's languages

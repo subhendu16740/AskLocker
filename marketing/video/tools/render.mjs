@@ -76,7 +76,7 @@ if (lang && !['family', 'nri'].includes(film)) throw new Error('--lang is for th
 const feature = opt('feature', '');
 if ((film === 'features') !== Boolean(feature)) throw new Error('--feature names one feature of --film features (src/features.js)');
 const reel = opt('reel', '');
-if (reel && !['privacy', 'locked', 'locked-business', 'why'].includes(film)) throw new Error('--reel is for --film privacy, locked, locked-business or why');
+if (reel && !['privacy', 'locked', 'locked-business', 'why', 'keys'].includes(film)) throw new Error('--reel is for --film privacy, locked, locked-business, why or keys');
 // --launch: what the films say once end-to-end encryption ships (src/claims.js).
 // Never posted before the launch; its files end -launch.
 const launch = flag('launch');

@@ -5,7 +5,7 @@
 > today, so they are in [`../../why-asklocker/`](../../why-asklocker/); the
 > numbers here still start at 07.
 >
-> **07 to 53 are embargoed.** They say what AskLocker will do once
+> **07 to 59 are embargoed.** They say what AskLocker will do once
 > end-to-end encryption ships: documents locked on the family's own phones,
 > nobody at AskLocker able to open them. That is **planned, not live**
 > (target around February 2027, a target, not a promise). Until the owner
@@ -103,11 +103,32 @@ sends one record where a family has the emergency card).
 | 50 | [Business: sending one record](./50-reel-business-sending-one-record-launch.mp4) · [no music](./no-music/50-reel-business-sending-one-record-launch.mp4) · [cover](./covers/50-reel-business-sending-one-record-launch.png) | Send that one file. The vault stays locked. | A 7-day link to the bill for the CA, which carries that one file's key | 0:16 |
 | 51 | [Business: adding your team](./51-reel-business-adding-your-team-launch.mp4) · [no music](./no-music/51-reel-business-adding-your-team-launch.mp4) · [cover](./covers/51-reel-business-adding-your-team-launch.png) | They tap Accept. They're in. | Pooja, the CA, accepts Arora Electric's invitation, and its records are on her Home | 0:16 |
 
-### The key explainer (52 and 53)
+### The key explainer (52 to 59)
 
 | # | Film | Length |
 |---|---|---|
 | 52–53 | **How your key works**, in plain words a ten-year-old follows: nine questions, each answered while a picture shows it. Your phone locks a paper before it leaves; only your family has the vault's key, on their own phones; your own key sits in a locked box that needs two halves of a key, one in a private corner of the account you sign in with and one kept by AskLocker; one half alone opens nothing; only your phone, when you sign in, brings them together; a new phone gets your key back by signing in, with nothing to remember; Maa gets a copy only her phone can open; asking a question; what AskLocker can see. Names no company. [16:9](./52-film-how-your-key-works-16x9-launch.mp4) · [9:16](./53-film-how-your-key-works-9x16-launch.mp4) · covers [16:9](./covers/52-film-how-your-key-works-16x9-launch.png), [9:16](./covers/53-film-how-your-key-works-9x16-launch.png) | 2:16 |
+
+Most people never watch a two-minute film, so its six reels each answer
+one question people ask, on their own (9:16, with and without music):
+
+| # | Reel | Answers | Length | Caption, at launch |
+|---|---|---|---|---|
+| 54 | [Can AskLocker read my papers?](./54-reel-can-asklocker-read-my-papers-launch.mp4) · [no music](./no-music/54-reel-can-asklocker-read-my-papers-launch.mp4) · [cover](./covers/54-reel-can-asklocker-read-my-papers-launch.png) | Your phone locks each paper before it leaves; only your family has the key | 0:32 | No. Your phone locks each paper before it leaves, and only your family has the key. AskLocker never gets a copy. |
+| 55 | [Where my key is kept](./55-reel-where-my-key-is-kept-launch.mp4) · [no music](./no-music/55-reel-where-my-key-is-kept-launch.mp4) · [cover](./covers/55-reel-where-my-key-is-kept-launch.png) | The box, the two halves, each half alone, and your phone joining them | 0:39 | Your key is locked in a box that needs two halves: one in a private corner of the account you sign in with, one with us. Alone, neither opens anything. Only your phone joins them. |
+| 56 | [A new phone, nothing to remember](./56-reel-a-new-phone-nothing-to-remember-launch.mp4) · [no music](./no-music/56-reel-a-new-phone-nothing-to-remember-launch.mp4) · [cover](./covers/56-reel-a-new-phone-nothing-to-remember-launch.png) | Sign in on a new phone and your key comes back | 0:18 | Lost your phone? Sign in on a new one, and your key comes back. Nothing to remember, nothing to write down. |
+| 57 | [Giving Maa the key](./57-reel-giving-maa-the-key-launch.mp4) · [no music](./no-music/57-reel-giving-maa-the-key-launch.mp4) · [cover](./covers/57-reel-giving-maa-the-key-launch.png) | Your phone sends her a copy only her phone can open | 0:17 | Invite Maa, and your phone sends her a copy of the key that only her phone can open. She taps Accept, and she's in. |
+| 58 | [Does the AI read my documents?](./58-reel-does-the-ai-read-my-documents-launch.mp4) · [no music](./no-music/58-reel-does-the-ai-read-my-documents-launch.mp4) · [cover](./covers/58-reel-does-the-ai-read-my-documents-launch.png) | Only your question and the few lines that answer it go to the AI | 0:21 | Only the few lines that answer your question, while it writes the answer. The rest stays locked on your phone, and we keep nothing. |
+| 59 | [What AskLocker can see](./59-reel-what-asklocker-can-see-launch.mp4) · [no music](./no-music/59-reel-what-asklocker-can-see-launch.mp4) · [cover](./covers/59-reel-what-asklocker-can-see-launch.png) | The whole list, and "We don't sell your confidential data." | 0:19 | Only what it needs to run. Here's the whole list. We don't sell your confidential data. |
+
+Post them one or two a week at launch, starting with 54 and 55, and link
+the full film (52, 53) from each. Add `#AskLocker #FamilyDocuments` and
+the launch's own tags.
+
+"We don't sell your confidential data." (the owner's words, 13 December
+2026) closes the "what we can see" table in 52, 53 and 59. The launch film
+(19 to 22) and the privacy film (`../privacy`) still say "We don't sell
+your data." until they are made again.
 
 Made on 13 December 2026 from the key design of 078 (keys that follow the
 account you sign in with, and a vault's key handed over with the

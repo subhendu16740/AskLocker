@@ -13,6 +13,10 @@
 //
 //   ?film=keys&claims=launch                        16:9
 //   ?film=keys&claims=launch&orientation=portrait   9:16
+//   ?film=keys&claims=launch&reel=key&orientation=portrait   one reel, the
+//       question people ask most, answered on its own: read (can AskLocker
+//       read my papers?), key (where my key is kept), newphone, family, ai
+//       (does the AI read my documents?), sees (what AskLocker can see)
 //
 // Every scene asks what a person would ask (Question) and answers it in one
 // short line (Answer) and a sentence under it, while a picture shows it. The
@@ -79,8 +83,24 @@ const SCENES = {
     sub: 'Here is the whole list.',
   },
 };
-const ORDER = ['locker', 'make', 'halves', 'alone', 'meet', 'newphone', 'family', 'asking', 'sees'];
-const kicker = (k) => `${String(ORDER.indexOf(k) + 1).padStart(2, '0')} · ${SCENES[k].kicker}`;
+const FILM_ORDER = ['locker', 'make', 'halves', 'alone', 'meet', 'newphone', 'family', 'asking', 'sees'];
+// The reels: each the question people ask most, with the scenes that answer
+// it. Two open on the question in their own words, since their first
+// scene's question is not the one people ask.
+const REELS = {
+  read: { scenes: ['locker', 'make'], hook: ['Can AskLocker', 'read my papers?'], cover: ['locker', 9.0] },
+  key: { scenes: ['halves', 'alone', 'meet'], cover: ['halves', 10.5] },
+  newphone: { scenes: ['newphone'], cover: ['newphone', 9.5] },
+  family: { scenes: ['family'], cover: ['family', 7.5] },
+  ai: { scenes: ['asking'], hook: ['Does the AI', 'read my documents?'], cover: ['asking', 7.5] },
+  sees: { scenes: ['sees'], cover: ['sees', 8.0] },
+};
+const REEL = new URLSearchParams(location.search).get('reel') || '';
+if (REEL && !REELS[REEL]) throw new Error(`No reel "${REEL}": one of ${Object.keys(REELS).join(', ')}`);
+const FULL = !REEL;
+const ORDER = FULL ? FILM_ORDER : REELS[REEL].scenes;
+const HOOK = FULL ? null : REELS[REEL].hook;
+const kicker = (k) => (FULL ? `${String(ORDER.indexOf(k) + 1).padStart(2, '0')} · ${SCENES[k].kicker}` : SCENES[k].kicker);
 
 // ─── The stage ───────────────────────────────────────────────────────────
 const title = brand('lk-title', 'How your key works, in plain words.');
@@ -89,23 +109,35 @@ const close = `<div class="center-block lk-close" id="t-close">
     <div class="big-em">${words('Opened only by your family.')}</div>
     <div class="pv-close-sub" id="lk-close-sub">Your key is in two halves, joined only on your phone. AskLocker can't open your vault.</div>
   </div>`;
-const texts = LK.openLines() + title + ORDER.map((k) => qa(`t-${k}`, kicker(k), SCENES[k].icon, SCENES[k].q, SCENES[k].a, SCENES[k].sub)).join('')
-  + close + LK.endCard();
-const cards = LK.openCards() + LK.lockDiagram() + makeDiagram() + halvesDiagram('dg-halves')
-  + halvesDiagram('dg-new', { phone: 'Your new phone', lost: true }) + inviteDiagram() + LK.askFlow() + LK.seesTable();
+const hook = HOOK ? `<div class="center-block lk-close" id="t-hook"><div class="big">${words(HOOK[0])}</div><div class="big-em">${words(HOOK[1])}</div></div>` : '';
+const texts = (FULL ? LK.openLines() + title : hook) + ORDER.map((k) => qa(`t-${k}`, kicker(k), SCENES[k].icon, SCENES[k].q, SCENES[k].a, SCENES[k].sub)).join('')
+  + (FULL ? close : '') + LK.endCard();
+// Only the pictures the cut shows.
+const uses = (v) => ORDER.some((k) => SCENES[k].visual === v);
+const PICTURES = {
+  '#dg-lock': LK.lockDiagram, '#dg-make': makeDiagram, '#dg-halves': () => halvesDiagram('dg-halves'),
+  '#dg-new': () => halvesDiagram('dg-new', { phone: 'Your new phone', lost: true }), '#dg-invite': inviteDiagram,
+  '#dg-flow': LK.askFlow, '#dg-sees': LK.seesTable,
+};
+const cards = (FULL ? LK.openCards() : '') + Object.entries(PICTURES).filter(([v]) => uses(v)).map(([, make]) => make()).join('');
 
 await build({ cards, texts, phone: phoneShell('', '9:41'), callouts: '', subs: '', look: 'privacy' });
 
 // ─── Initial state ───────────────────────────────────────────────────────
 initialState();
-gsap.set($$('.pv-dg, .pv-doc, #t-open, #t-before, #t-close, #lk-title, #lk-close-sub, #lk-padlock, #lk-packet'), { autoAlpha: 0 });
+gsap.set($$('.pv-dg, .pv-doc, #t-open, #t-before, #t-close, #t-hook, #lk-title, #lk-close-sub, #lk-padlock, #lk-packet'), { autoAlpha: 0 });
 gsap.set('#phone', { autoAlpha: 0 });
 // The box and the halves start where the film first shows them; what comes later starts hidden.
-for (const id of ['dg-halves', 'dg-new']) {
+for (const id of ['dg-halves', 'dg-new'].filter((d) => $(`#${d}`))) {
   gsap.set([`#${id}-open`, `#${id}-x`, `#${id}-ok`, `#${id}-ph`], { autoAlpha: 0 });
 }
-gsap.set(['#dg-halves-box', '#dg-halves-h1', '#dg-halves-h2', '#dg-halves-a', '#dg-halves-b'], { autoAlpha: 0 });
-gsap.set('#dg-new-vaults span', { autoAlpha: 0 });
+if ($('#dg-halves')) gsap.set(['#dg-halves-box', '#dg-halves-h1', '#dg-halves-h2', '#dg-halves-a', '#dg-halves-b'], { autoAlpha: 0 });
+if ($('#dg-new')) gsap.set('#dg-new-vaults span', { autoAlpha: 0 });
+if (!FULL) {
+  // A reel is daylight from its first frame, which Instagram shows before it plays.
+  gsap.set('#bg-day', { autoAlpha: 1, clipPath: 'none' });
+  gsap.set(['#vignette', '#fade'], { autoAlpha: 0 });
+}
 
 function stageTop(el) {
   let y = 0;
@@ -300,9 +332,23 @@ const PLAY = {
 
 // ─── The film ────────────────────────────────────────────────────────────
 const S = {};
-cue(0, 'section', { name: 'privacy' });
+// The score (audio/score.py): the privacy film's music for the film; a reel
+// scores as a feature short.
+cue(0, 'section', FULL ? { name: 'privacy' } : { name: 'feature', look: 'family' });
+let t = 0.15;
+if (FULL) t = coldOpen();
+else if (HOOK) {
+  // The question as people ask it, then the answer.
+  tl.set('#t-hook', { autoAlpha: 1 }, 0.2);
+  tl.fromTo('#t-hook .big .wi', { yPercent: 118 }, { yPercent: 0, duration: 0.8, ease: 'power4.out', stagger: 0.05, ...IR }, 0.25);
+  tl.fromTo('#t-hook .big-em .wi', { yPercent: 118 }, { yPercent: 0, duration: 0.8, ease: 'power4.out', stagger: 0.06, ...IR }, 0.85);
+  cue(0.9, 'pop-soft');
+  hide('#t-hook', 2.9);
+  t = 3.4;
+}
 
-// The cold open: three papers, at night, and what happens before they leave the phone.
+/** The cold open (three papers, at night, and what happens before they leave the phone), the title and the daylight: returns when the first question comes in. */
+function coldOpen() {
 tl.to('#fade', { autoAlpha: 0, duration: 1.0, ease: 'power1.inOut' }, 0);
 tl.set('#t-open', { autoAlpha: 1 }, 0.3);
 for (const [line, doc, a] of [['#pv-l1', '#pv-d1', 0.5], ['#pv-l2', '#pv-d2', 1.9], ['#pv-l3', '#pv-d3', 3.3]]) {
@@ -333,9 +379,10 @@ bubblePop('#logo', r + 1.2);
 tl.fromTo('#wordmark', { clipPath: 'inset(0% 100% 0% 0%)', y: 12 }, { clipPath: 'inset(0% 0% 0% 0%)', y: 0, duration: 0.8, ...IR }, r + 1.1);
 fadeIn('#tagline', r + 1.8, { from: 16, duration: 0.7 });
 hide('#lk-title', r + 4.8);
-let t = r + 5.3;
 S.title = r;
-cue(t, 'section', { name: 'day' });
+cue(r + 5.3, 'section', { name: 'day' });
+return r + 5.3;
+}
 
 for (const k of ORDER) {
   const sc = SCENES[k];
@@ -346,6 +393,7 @@ for (const k of ORDER) {
   showWhy(`t-${k}`, t);
   const p = PLAY[k](t);
   showHow(`t-${k}`, p.how);
+  if (!FULL && k === ORDER[0]) cue(p.how, 'section', { name: 'how' });
   const e = p.end;
   hide(`#t-${k}`, e - 0.5);
   // A picture shared by the next scene stays.
@@ -355,16 +403,18 @@ for (const k of ORDER) {
 }
 
 // Your papers. Your key.
-const c = t;
-S.close = c;
-cue(c, 'section', { name: 'close' });
-tl.set('#t-close', { autoAlpha: 1 }, c);
-tl.fromTo('#t-close .big .wi', { yPercent: 118 }, { yPercent: 0, duration: 0.9, ease: 'power4.out', stagger: 0.06, ...IR }, c + 0.1);
-tl.fromTo('#t-close .big-em .wi', { yPercent: 118 }, { yPercent: 0, duration: 0.9, ease: 'power4.out', stagger: 0.06, ...IR }, c + 0.9);
-cue(c + 1.0, 'pop-soft');
-fadeIn('#lk-close-sub', c + 1.9, { from: 14, duration: 0.6 });
-hide('#t-close', c + 7.0);
-t = c + 7.5;
+if (FULL) {
+  const c = t;
+  S.close = c;
+  cue(c, 'section', { name: 'close' });
+  tl.set('#t-close', { autoAlpha: 1 }, c);
+  tl.fromTo('#t-close .big .wi', { yPercent: 118 }, { yPercent: 0, duration: 0.9, ease: 'power4.out', stagger: 0.06, ...IR }, c + 0.1);
+  tl.fromTo('#t-close .big-em .wi', { yPercent: 118 }, { yPercent: 0, duration: 0.9, ease: 'power4.out', stagger: 0.06, ...IR }, c + 0.9);
+  cue(c + 1.0, 'pop-soft');
+  fadeIn('#lk-close-sub', c + 1.9, { from: 14, duration: 0.6 });
+  hide('#t-close', c + 7.0);
+  t = c + 7.5;
+}
 
 // The end card.
 const t0 = t;
@@ -381,8 +431,10 @@ cue(t0 + 1.8, 'pop-soft');
 fadeIn('#end-note', t0 + 2.15, { from: 10, duration: 0.6 });
 fadeIn('#end-url', t0 + 2.35, { from: 8 });
 S.end = t0;
-// The cover: the box, and the two halves, each in its place.
-S.hero = S.halves + 10.5;
+// The cover: the film's, the box and the two halves, each in its place; a
+// reel's, its answer with its picture.
+const [coverScene, coverAt] = FULL ? ['halves', 10.5] : REELS[REEL].cover;
+S.hero = S[coverScene] + coverAt;
 S.total = t0 + 5.0;
 
 finish(S);

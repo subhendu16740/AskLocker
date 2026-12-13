@@ -47,7 +47,7 @@
 #        tools/publish.sh everyday    the everyday moments alone, and
 #        tools/publish.sh fineprint   the fine-print shorts alone, and
 #        tools/publish.sh findit      the Find it shorts alone, and
-#        tools/publish.sh keys        the key explainer alone, as 52 and 53 of
+#        tools/publish.sh keys        the key explainer alone, as 52 to 59 of
 #                                     the launch set (on a machine whose out/
 #                                     holds only those)
 set -euo pipefail
@@ -88,16 +88,27 @@ askset() {
 everyday() { askset everyday EVERYDAY everyday; }
 fineprint() { askset fineprint FINEPRINT fine-print; }
 findit() { askset findit FINDIT find-it flat; }
-# The key explainer (tools/keys.sh), 52 and 53 of the launch set.
+# The key explainer (tools/keys.sh): the film, 52 and 53 of the launch set,
+# and its reels, 54 to 59, with and without music.
+KEY_REELS=(read:can-asklocker-read-my-papers key:where-my-key-is-kept newphone:a-new-phone-nothing-to-remember
+  family:giving-maa-the-key ai:does-the-ai-read-my-documents sees:what-asklocker-can-see)
 keys() {
-  local n=52 shape
-  mkdir -p "$DEST/on-hold/launch/covers"
+  local n=52 shape r key name L=$DEST/on-hold/launch
+  mkdir -p "$L/covers" "$L/no-music"
   for shape in 16x9 9x16; do
-    [ -e "out/asklocker-keys-$shape-launch.mp4" ] && cp "out/asklocker-keys-$shape-launch.mp4" "$DEST/on-hold/launch/$n-film-how-your-key-works-$shape-launch.mp4"
-    [ -e "out/posters/asklocker-keys-$shape-cover-launch.png" ] && cp "out/posters/asklocker-keys-$shape-cover-launch.png" "$DEST/on-hold/launch/covers/$n-film-how-your-key-works-$shape-launch.png"
+    [ -e "out/asklocker-keys-$shape-launch.mp4" ] && cp "out/asklocker-keys-$shape-launch.mp4" "$L/$n-film-how-your-key-works-$shape-launch.mp4"
+    [ -e "out/posters/asklocker-keys-$shape-cover-launch.png" ] && cp "out/posters/asklocker-keys-$shape-cover-launch.png" "$L/covers/$n-film-how-your-key-works-$shape-launch.png"
     n=$((n + 1))
   done
-  ls "$DEST/on-hold/launch" | grep how-your-key || true
+  for r in "${KEY_REELS[@]}"; do
+    key=${r%%:*}
+    name=${r#*:}
+    [ -e "out/asklocker-keys-$key-9x16-launch.mp4" ] && cp "out/asklocker-keys-$key-9x16-launch.mp4" "$L/$n-reel-$name-launch.mp4"
+    [ -e "out/asklocker-keys-$key-9x16-launch-sfx-only.mp4" ] && cp "out/asklocker-keys-$key-9x16-launch-sfx-only.mp4" "$L/no-music/$n-reel-$name-launch.mp4"
+    [ -e "out/posters/asklocker-keys-$key-cover-launch.png" ] && cp "out/posters/asklocker-keys-$key-cover-launch.png" "$L/covers/$n-reel-$name-launch.png"
+    n=$((n + 1))
+  done
+  find "$L" -name '5[2-9]-*' | sort
 }
 case "${1:-}" in
   keys) keys; exit 0 ;;
@@ -288,11 +299,20 @@ for r in locker:the-locker-on-your-phone who:who-can-open-it asking:asking-witho
   put "out/posters/asklocker-locked-$key-cover-launch.png" "covers/$N-reel-$name-launch.png"
 done
 
-# 52-53: the key explainer (tools/keys.sh): how your own key is kept, since 078.
+# 52-59: the key explainer (tools/keys.sh): how your own key is kept, since
+# 078, and its reels.
 for shape in 16x9 9x16; do
   step
   put "out/asklocker-keys-$shape-launch.mp4" "$N-film-how-your-key-works-$shape-launch.mp4"
   put "out/posters/asklocker-keys-$shape-cover-launch.png" "covers/$N-film-how-your-key-works-$shape-launch.png"
+done
+for r in "${KEY_REELS[@]}"; do
+  key=${r%%:*}
+  name=${r#*:}
+  step
+  put "out/asklocker-keys-$key-9x16-launch.mp4" "$N-reel-$name-launch.mp4"
+  put "out/asklocker-keys-$key-9x16-launch-sfx-only.mp4" "no-music/$N-reel-$name-launch.mp4"
+  put "out/posters/asklocker-keys-$key-cover-launch.png" "covers/$N-reel-$name-launch.png"
 done
 
 for d in family/films family/shorts family/posters nri/films business/films business/shorts business/posters \

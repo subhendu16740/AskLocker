@@ -25,7 +25,7 @@ business and SPECIMEN papers, so all of it can be shared publicly.
 | [`business/everyday/`](business/everyday/) | **Everyday moments** for a shop or office: a supplier's quote, a GSTIN, bank details, the lease, staff, an unpaid invoice, the Udyam number. A short and two posters each | Reels, Status, LinkedIn, business WhatsApp groups | Yes |
 | [`languages/family/`](languages/family/), [`languages/business/`](languages/business/) | The family and business films in nine Indian languages, 16:9 | YouTube with titles in the language, regional groups | Business: yes. Family: after Gmail is verified |
 | [`why-asklocker/`](why-asklocker/) | Why we built AskLocker: the founder's story, a family vault, a business vault, 16:9 and 9:16, with covers | Launch day, LinkedIn, the pinned posts | Yes |
-| [`on-hold/`](on-hold/) | The launch set (`launch/`, after end-to-end encryption ships), with **How your key works** (52, 53: who can open a locked vault and how your own key is kept, in plain words), and the privacy film (`privacy/`, held by the encryption brief) | Nothing yet | **No** |
+| [`on-hold/`](on-hold/) | The launch set (`launch/`, after end-to-end encryption ships), with **How your key works** (52, 53: who can open a locked vault and how your own key is kept, in plain words) and its six reels (54 to 59), one question each, and the privacy film (`privacy/`, held by the encryption brief) | Nothing yet | **No** |
 | [`strategy/`](strategy/) | The go-to-market strategy (`index.html`): segments, channels, the 90-day plan and its gates | Reading | — |
 | [`video/`](video/) | The code that makes every video, poster and pamphlet | Making them again (below) | — |
 

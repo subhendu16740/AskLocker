@@ -178,7 +178,7 @@ export function seesTable() {
       <div class="lk-sees-head"><span></span><b class="can">${icon('eye', 16, AMBER, 2.4)}AskLocker can see</b><b class="cant">${icon('eye-off', 16, GREEN, 2.4)}It cannot see</b></div>
       ${SEES.map(([ic, what, can, cant], i) => `<div class="lk-sees-row" id="ls-${i}">
         <span class="lk-sees-what">${icon(ic, 18, NAVY, 2.2)}<b>${what}</b></span><span class="can">${can}</span><span class="cant">${cant}</span></div>`).join('')}
-      <div class="pv-card-foot" id="ls-foot">${icon('slash', 18, NAVY, 2.4)}<span><b>We don't sell your data.</b></span></div>
+      <div class="pv-card-foot" id="ls-foot">${icon('slash', 18, NAVY, 2.4)}<span><b>We don't sell your confidential data.</b></span></div>
     </div>`;
 }
 
