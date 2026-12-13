@@ -7,11 +7,14 @@
 // details, which stay as the other way to reach us.
 
 import { contact, refunds, terms } from '../content.mjs';
+import { POLICY_CHOICES } from '../lib/facts.mjs';
 import { abs, esc, linkify, orgAndSite, page } from '../lib/html.mjs';
 import { contactForm } from './contact-form.mjs';
 import { policyDate } from './privacy.mjs';
 
-export const LEGAL_PAGES = [terms, refunds, contact];
+// /refunds only while POLICY_CHOICES.refundsPage is on (off until AskLocker
+// takes payments).
+export const LEGAL_PAGES = [terms, ...(POLICY_CHOICES.refundsPage ? [refunds] : []), contact];
 
 const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 

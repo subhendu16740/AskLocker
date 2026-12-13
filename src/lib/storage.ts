@@ -66,6 +66,7 @@ export const accountKey = {
   keysOnSignOut: (userId: string) => `fv:keys-on-sign-out:${userId}`, // 'forget': a shared computer, the encryption keys go at sign-out (vault-keys.web.ts)
   keyTrust: (userId: string) => `fv:key-trust:${userId}`, // the key IDs this device trusts for each person in their locked vaults (vault-lock.web.ts)
   keySeen: (userId: string) => `fv:key-seen:${userId}`, // the newest vault key version and record seen here, so an older one is refused (vault-lock.web.ts)
+  googleKeyLater: (userId: string) => `fv:google-key-later:${userId}`, // "Later" to Home's offer to keep the vault key in their Google account, and when (078, locked-vault-notices.tsx)
 };
 
 // What this device keeps for every account on it at once.

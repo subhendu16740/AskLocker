@@ -79,6 +79,7 @@ export async function vaultKeys(_familyId: string, _force = false): Promise<Map<
 export async function lockVault(_familyId: string): Promise<void> {
   throw new Error(NOT_HERE);
 }
+export async function handKeysAfterInvite(_familyId: string): Promise<void> {}
 export async function tendVault(_familyId: string): Promise<VaultTending | null> {
   return null;
 }

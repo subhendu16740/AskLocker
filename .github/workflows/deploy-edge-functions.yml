@@ -57,9 +57,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # A fixed version, not "latest": looking up the latest asks GitHub's
+      # API, and its rate limit failed the PROD deploy on 12 December 2026
+      # before anything was deployed. Move it on by hand, in its own change.
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.6.0
 
       - name: Resolve target project
         id: target

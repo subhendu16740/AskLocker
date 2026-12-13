@@ -249,16 +249,16 @@ export const terms = {
     },
     {
       title: 'Plans and payments',
-      rows: [
+      rows: given([
         ['Free', `${facts.freeQuestions} questions a month each, ${facts.freePersonSpace} of space per person, ${facts.freeMembers} people in a family.`],
         ['Family Plus', `${price(facts.plus)}.`],
         ['Family Pro', `${price(facts.pro)}.`],
         ['Business plans', `${bizPrices}, plus GST where it applies. Set up on request.`],
         ['How paying works', 'You pay on the website, through Razorpay. Each payment adds a month or a year, from the end of the time already paid for. The Android app takes no payments.'],
         ['Nothing renews by itself', 'We never charge you without you paying. A plan ends when its time runs out.'],
-        ['Refunds', `Within ${refundDays} days of a payment. See asklocker.com/refunds.`],
+        ['Refunds', POLICY_CHOICES.refundsPage ? `Within ${refundDays} days of a payment. See asklocker.com/refunds.` : null],
         ['Prices can change', 'A new price applies to payments made after it changes, never to time already paid for.'],
-      ],
+      ]),
     },
     {
       title: 'Limits',

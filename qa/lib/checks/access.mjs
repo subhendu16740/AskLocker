@@ -347,6 +347,13 @@ const lockedDetailsJudge = (expect) => (outcome) => (missingTable(outcome.error)
 const e2eFixJudge = (expect) => (outcome) => (missingTable(outcome.error) || ['PGRST202'].includes(String(outcome.error?.code))
   ? ['skipped', 'migration 074 is not applied to DEV yet']
   : typeof expect === 'function' ? expect(outcome) : judge(expect, outcome));
+// A person's keys in their Google account, and a vault's key handed over at
+// invitation (078): AskLocker's part of the key is its owner's alone, the
+// copies waiting for an invited person are read by no client, and only an
+// admin of the vault asks who is invited or hands a key over. Skipped until 078.
+const accountKeyJudge = (expect) => (outcome) => (missingTable(outcome.error) || ['PGRST202'].includes(String(outcome.error?.code))
+  ? ['skipped', 'migration 078 is not applied to DEV yet']
+  : judge(expect, outcome));
 // Someone else's device request: nothing to answer, whatever the reason.
 const noOtherRequest = (o) => (o.error
   ? (refusedByAuth(o.error) || ['request_gone'].includes(String(o.error?.hint ?? '')) ? ['pass', short(o.error)] : ['fail', `stopped for another reason (${short(o.error)}) — update this probe`])
@@ -1378,6 +1385,19 @@ export async function runAccessChecks(cfg, { a, b, anon, vaultA, vaultB, docsA }
     ['B', 'write a vault key grant directly', lockedJudge('refused'), () => b.client.from('vault_key_grants').insert({ family_id: A.family, version: 1, user_id: b.user.id, identity_version: 1, key_grant: 'g1.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.BBBBBBBBBBBBBBBBBBBBBB.e1.CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC' })],
     ['B', 'turn locked vaults on or off (server-only)', lockedJudge('refused'), () => b.client.from('e2e_config').update({ locking_allowed: true }).eq('only_row', true).select('only_row')],
     ['B', 'ask whether this project allows locking (server-only)', lockedJudge('refused'), rpc(b, 'e2e_locking_allowed', {})],
+    // 078: the key in a person's Google account, and a vault's key at invitation.
+    ['anon', "read anyone's part of a Google-account key", accountKeyJudge('refused-or-empty'), () => anon.client.from('account_key_unlocks').select('user_id, server_part, sealed_identity').limit(5)],
+    ['B', "read account A's part of its Google-account key", accountKeyJudge('refused-or-empty'), () => b.client.from('account_key_unlocks').select('server_part, sealed_identity').eq('user_id', A.user)],
+    ['B', "write account A's part of its Google-account key directly", accountKeyJudge('refused'), () => b.client.from('account_key_unlocks').insert({ user_id: A.user, server_part: 's'.repeat(43), sealed_identity: 'e1.' + 'x'.repeat(400), identity_version: 1 })],
+    ['anon', 'save a Google-account key part', accountKeyJudge('refused'), rpc(anon, 'save_account_key_unlock', { p_server_part: 's'.repeat(43), p_sealed_identity: 'e1.' + 'x'.repeat(400) })],
+    ['anon', 'remove a Google-account key part', accountKeyJudge('refused'), rpc(anon, 'remove_account_key_unlock', {})],
+    ['anon', 'read vault keys waiting for invited people (server-only)', accountKeyJudge('refused'), () => anon.client.from('vault_invite_grants').select('family_id, key_grant').limit(5)],
+    ['B', 'read vault keys waiting for invited people (server-only)', accountKeyJudge('refused'), () => b.client.from('vault_invite_grants').select('family_id, key_grant').limit(5)],
+    ['B', 'write a vault key for an invited person directly', accountKeyJudge('refused'), () => b.client.from('vault_invite_grants').insert({ family_id: A.family, version: 1, user_id: b.user.id, identity_version: 1, key_grant: 'g1.' + 'A'.repeat(122) + '.' + 'B'.repeat(22) + '.e1.' + 'C'.repeat(120) })],
+    ['anon', "ask who is invited to QA Vault A, with their keys", accountKeyJudge('refused'), rpc(anon, 'vault_invite_key_status', { p_family_id: A.family })],
+    ['B', "ask who is invited to QA Vault A, with their keys", accountKeyJudge('refused'), rpc(b, 'vault_invite_key_status', { p_family_id: A.family })],
+    ['anon', "hand QA Vault A's key to an invited person", accountKeyJudge('refused'), rpc(anon, 'grant_invite_key', { p_family_id: A.family, p_version: 1, p_member: b.user.id, p_identity_version: 1, p_grant: 'g1.' + 'A'.repeat(122) + '.' + 'B'.repeat(22) + '.e1.' + 'C'.repeat(120) })],
+    ['B', "hand itself QA Vault A's key as if invited", accountKeyJudge('refused'), rpc(b, 'grant_invite_key', { p_family_id: A.family, p_version: 1, p_member: b.user.id, p_identity_version: 1, p_grant: 'g1.' + 'A'.repeat(122) + '.' + 'B'.repeat(22) + '.e1.' + 'C'.repeat(120) })],
     // A locked vault's name, tree, cards and notes (073).
     ['anon', "read any vault's sealed name, tree or cards", lockedDetailsJudge('refused-or-empty'), () => anon.client.from('sealed_vault_items').select('family_id, kind, sealed').limit(5)],
     ['B', "read QA Vault A's sealed name, tree or cards", lockedDetailsJudge('refused-or-empty'), () => b.client.from('sealed_vault_items').select('kind, sealed').eq('family_id', A.family)],

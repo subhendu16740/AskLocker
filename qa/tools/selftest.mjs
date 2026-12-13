@@ -56,6 +56,7 @@ import { documents, permanentDocuments } from '../fixtures/documents.mjs';
 import * as vc from '../../supabase/functions/_shared/vault-crypto.ts';
 import * as localSearch from '../../src/lib/local-search.ts';
 import * as treeRules from '../../src/lib/tree-rules.ts';
+import * as googleKey from '../../src/lib/google-key-drive.ts';
 
 let passed = 0;
 const failures = [];
@@ -1655,13 +1656,16 @@ await test('the terms, refunds and contact pages say what AskLocker does, with t
   // keep, numbers from the constants, and no placeholder for a fact the owner
   // has not given (LEGAL in site/lib/facts.mjs): the line is left out instead.
   const { LEGAL_PAGES, legalPage, legalText } = await import('../../site/pages/legal.mjs');
-  const { LEGAL } = await import('../../site/lib/facts.mjs');
-  assert.deepEqual(LEGAL_PAGES.map((d) => d.path), ['/terms', '/refunds', '/contact']);
+  const { LEGAL, POLICY_CHOICES } = await import('../../site/lib/facts.mjs');
+  // /refunds is off until AskLocker takes payments (POLICY_CHOICES.refundsPage).
+  const refundsOn = POLICY_CHOICES.refundsPage;
+  assert.deepEqual(LEGAL_PAGES.map((d) => d.path), refundsOn ? ['/terms', '/refunds', '/contact'] : ['/terms', '/contact']);
   for (const doc of LEGAL_PAGES) {
     const html = legalPage(doc, { indexable: true, hasFilms: false });
     assert.ok(!html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '').includes('<script'), `${doc.path} carries no script`);
     assert.ok(html.includes(`<link rel="canonical" href="https://asklocker.com${doc.path}">`), `${doc.path} is its own address`);
-    for (const path of ['/privacy', '/terms', '/refunds', '/contact']) assert.ok(html.includes(`href="${path}"`), `${doc.path}'s footer links to ${path}`);
+    for (const path of ['/privacy', '/terms', ...(refundsOn ? ['/refunds'] : []), '/contact']) assert.ok(html.includes(`href="${path}"`), `${doc.path}'s footer links to ${path}`);
+    if (!refundsOn) assert.ok(!html.includes('/refunds'), `${doc.path} links to /refunds, which is off`);
     const text = legalText(doc);
     const words = text.toLowerCase();
     for (const claim of ['100% private', 'only you can see', 'nothing is kept', 'secure', 'safe', 'private and isolated', 'bank-level', 'military-grade']) {
@@ -1672,14 +1676,17 @@ await test('the terms, refunds and contact pages say what AskLocker does, with t
     }
     assert.ok(!/\bnull\b|\bundefined\b|\[[a-z ]+\]|\bTODO\b|NaN/.test(text), `${doc.path} shows a missing fact or a placeholder`);
   }
-  const [terms, refunds, contact] = LEGAL_PAGES.map(legalText);
+  const textOf = (path) => { const doc = LEGAL_PAGES.find((d) => d.path === path); return doc ? legalText(doc) : null; };
+  const [terms, refunds, contact] = ['/terms', '/refunds', '/contact'].map(textOf);
   for (const price of [plusAmount('inr', 'monthly'), plusAmount('inr', 'yearly'), plusAmount('inr', 'monthly', 'family_pro'), plusAmount('inr', 'yearly', 'family_pro'), plusAmount('usd', 'monthly'), plusAmount('usd', 'yearly')]) {
     assert.ok(terms.includes(price), `the terms show ${price}, from plan-text.ts`);
   }
   for (const plan of BUSINESS_PLANS) assert.ok(terms.includes(businessAmount(plan)) && terms.includes(businessAmount(plan, 'yearly')), `the terms show ${plan}'s prices`);
-  assert.ok(terms.toLowerCase().includes(`after ${DEFAULT_PLAN_LIMITS.graceDays} days`) && refunds.includes(`after ${DEFAULT_PLAN_LIMITS.graceDays} days`), 'the days before documents go follow the plan limits');
+  assert.ok(terms.toLowerCase().includes(`after ${DEFAULT_PLAN_LIMITS.graceDays} days`) && (!refundsOn || refunds.includes(`after ${DEFAULT_PLAN_LIMITS.graceDays} days`)), 'the days before documents go follow the plan limits');
   assert.ok(terms.toLowerCase().includes('the android app takes no payments'), 'the terms say the Android app takes no payments');
-  assert.ok(refunds.toLowerCase().includes('nothing to cancel'), 'the refunds page says plans never renew by themselves');
+  if (refundsOn) assert.ok(refunds.toLowerCase().includes('nothing to cancel'), 'the refunds page says plans never renew by themselves');
+  else assert.ok(!terms.includes('/refunds') && !/\brefund/i.test(terms), 'with /refunds off, the terms promise no refund');
+  assert.ok(terms.toLowerCase().includes('nothing renews by itself'), 'the terms say plans never renew by themselves');
   assert.ok(contact.includes('within 24 hours') && contact.includes('within 15 days'), "the contact page gives the IT Rules' grievance times");
   for (const [key, value] of Object.entries(LEGAL)) {
     if (value) assert.ok(terms.includes(value) || contact.includes(value), `LEGAL.${key} appears once given`);
@@ -2136,6 +2143,148 @@ await test("e2e: the phone's lock (a passkey's PRF output) seals the identity, a
   await assert.rejects(vc.openIdentityWithKey(sealed, await vc.keyFromPasskey(vc.newSalt(32), salt), vc.context.passkeyUnlock(ASHA)), { code: 'cannot_open' });
   await assert.rejects(vc.openIdentityWithKey(sealed, key, vc.context.passkeyUnlock(RAVI)), { code: 'cannot_open' }, "Asha's served to Ravi");
   await assert.rejects(vc.keyFromPasskey(new Uint8Array(16), salt), { code: 'bad_key' });
+});
+
+await test("e2e: the Google account's part and AskLocker's part open the identity only together (078)", async () => {
+  // A person's keys follow their Google account: sealed with a key made of
+  // two parts, one in their own Google Drive's hidden folder, one with
+  // AskLocker. Either alone opens nothing, so neither Google nor AskLocker can.
+  const asha = await vc.newIdentity();
+  const google = vc.newSalt(32);
+  const server = vc.newSalt(32);
+  const sealed = await vc.sealIdentityWithKey(asha, await vc.keyFromAccountParts(google, server), vc.context.accountUnlock(ASHA));
+  const back = await vc.openIdentityWithKey(sealed, await vc.keyFromAccountParts(new Uint8Array(google), new Uint8Array(server)), vc.context.accountUnlock(ASHA), true);
+  assert.deepEqual(await vc.publicIdentity(back), await vc.publicIdentity(asha), 'both parts bring the same keys back');
+  const open = (g, sv, who = ASHA) => vc.keyFromAccountParts(g, sv).then((k) => vc.openIdentityWithKey(sealed, k, vc.context.accountUnlock(who)));
+  await assert.rejects(open(vc.newSalt(32), server), { code: 'cannot_open' }, "AskLocker's part with another Google part");
+  await assert.rejects(open(google, vc.newSalt(32)), { code: 'cannot_open' }, "the Google part with another of AskLocker's");
+  await assert.rejects(open(server, google), { code: 'cannot_open' }, 'the parts swapped');
+  await assert.rejects(open(google, new Uint8Array(32)), { code: 'cannot_open' }, 'the Google part alone');
+  await assert.rejects(open(new Uint8Array(32), server), { code: 'cannot_open' }, "AskLocker's part alone");
+  await assert.rejects(open(google, server, RAVI), { code: 'cannot_open' }, "Asha's served to Ravi");
+  await assert.rejects(vc.openIdentityWithKey(sealed, await vc.keyFromPasskey(google, server), vc.context.accountUnlock(ASHA)), { code: 'cannot_open' },
+    "not the phone lock's key");
+  await assert.rejects(vc.keyFromAccountParts(new Uint8Array(16), server), { code: 'bad_key' });
+  await assert.rejects(vc.keyFromAccountParts(google, new Uint8Array(31)), { code: 'bad_key' });
+  assert.equal((await vc.keyFromAccountParts(google, server)).extractable, false);
+});
+
+/** A made-up Google Drive, for one Google account: its hidden app folder, and what was asked of it. */
+function fakeDrive(email) {
+  const files = [];
+  const asked = [];
+  let clock = 0;
+  let refuse = null;
+  const reply = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body, text: async () => (typeof body === 'string' ? body : JSON.stringify(body)) });
+  const fetch = async (url, init = {}) => {
+    const u = new URL(url);
+    asked.push({ url, method: init.method ?? 'GET', auth: init.headers?.Authorization });
+    if (refuse) return reply(refuse, {});
+    if (init.headers?.Authorization !== 'Bearer good') return reply(401, {});
+    if (u.pathname === '/drive/v3/about') return reply(200, { user: { emailAddress: email } });
+    if (u.pathname === '/drive/v3/files' && (init.method ?? 'GET') === 'GET') {
+      const name = /name = '([^']*)'/.exec(u.searchParams.get('q') ?? '')?.[1];
+      assert.equal(u.searchParams.get('spaces'), 'appDataFolder', 'only the hidden app folder is looked in');
+      return reply(200, { files: files.filter((f) => f.name === name).sort((a, b) => a.created - b.created).map((f) => ({ id: f.id, name: f.name })) });
+    }
+    if (u.pathname === '/upload/drive/v3/files' && init.method === 'POST') {
+      const parts = String(init.body).split(/--asklocker[a-z0-9]+(?:--)?\r\n/).filter(Boolean).map((p) => p.split('\r\n\r\n')[1].trim());
+      const meta = JSON.parse(parts[0]);
+      assert.deepEqual(meta.parents, ['appDataFolder'], 'saved to the hidden app folder, nowhere else in their Drive');
+      const id = `file${files.length + 1}`;
+      files.push({ id, name: meta.name, body: parts[1], created: ++clock });
+      return reply(200, { id });
+    }
+    const one = /^\/drive\/v3\/files\/([^/]+)$/.exec(u.pathname);
+    if (one) {
+      const at = files.findIndex((f) => f.id === decodeURIComponent(one[1]));
+      if (at < 0) return reply(404, {});
+      if (init.method === 'DELETE') { files.splice(at, 1); return reply(204, ''); }
+      return reply(200, files[at].body);
+    }
+    return reply(404, {});
+  };
+  return { fetch, files, asked, refuseWith: (status) => { refuse = status; }, put: (name, body) => files.push({ id: `file${files.length + 1}`, name, body, created: ++clock }) };
+}
+
+await test("e2e: the Google account's part is one small file in Drive's hidden folder, asked for only from Google (078)", async () => {
+  // src/lib/google-key-drive.ts, against a made-up Drive: the browser reads
+  // and writes this file with a permission Google gives the page; AskLocker's
+  // servers are never in it.
+  const name = googleKey.accountPartFileName('tkqsfoppwlyupentuixy', ASHA);
+  assert.equal(name, `asklocker-key-tkqsfoppwlyupentuixy-${ASHA}.json`, 'one file a project and a person');
+  assert.notEqual(googleKey.accountPartFileName('yrcmdixqgvmhqxejvlor', ASHA), name, 'DEV and PROD never share a part');
+  assert.equal(googleKey.DRIVE_APPDATA_SCOPE, 'https://www.googleapis.com/auth/drive.appdata', "Google's narrowest Drive permission: this app's own hidden folder");
+  const drive = fakeDrive('asha.verma@example.com');
+  const part = () => vc.toBase64Url(vc.newSalt(32));
+
+  await googleKey.checkGoogleAccount('good', 'Asha.Verma@Example.com ', drive.fetch);
+  await assert.rejects(googleKey.checkGoogleAccount('good', 'ravi@example.com', drive.fetch), { code: 'wrong_account' },
+    'another Google account than the one AskLocker is signed in with');
+  await assert.rejects(googleKey.readAccountParts('stale', name, ASHA, drive.fetch), { code: 'expired' });
+
+  assert.deepEqual(await googleKey.readAccountParts('good', name, ASHA, drive.fetch), [], 'nothing there yet');
+  const first = part();
+  assert.equal(await googleKey.ensureAccountPart('good', name, ASHA, first, drive.fetch), first, 'made the first time');
+  assert.equal(drive.files.length, 1);
+  assert.deepEqual(Object.keys(JSON.parse(drive.files[0].body)).sort(), ['createdAt', 'part', 'user', 'v'], 'the file holds its part and whose it is, nothing else');
+  assert.equal(await googleKey.ensureAccountPart('good', name, ASHA, part(), drive.fetch), first, 'and the same one ever after, on every device');
+  assert.equal(drive.files.length, 1, 'no second file');
+
+  // Junk, someone else's, and a second device's made at the same moment.
+  drive.put(name, 'not json');
+  drive.put(name, JSON.stringify({ v: 1, user: RAVI, part: part() }));
+  drive.put(name, JSON.stringify({ v: 1, user: ASHA, part: 'short' }));
+  const second = part();
+  drive.put(name, JSON.stringify({ v: 1, user: ASHA, part: second }));
+  drive.put(googleKey.accountPartFileName('yrcmdixqgvmhqxejvlor', ASHA), JSON.stringify({ v: 1, user: ASHA, part: part() }));
+  assert.deepEqual((await googleKey.readAccountParts('good', name, ASHA, drive.fetch)).map((p) => p.part), [first, second],
+    "only this person's parts for this project, oldest first");
+  assert.equal(await googleKey.ensureAccountPart('good', name, ASHA, part(), drive.fetch), first, 'every device takes the oldest');
+
+  await googleKey.removeAccountParts('good', name, ASHA, drive.fetch);
+  assert.deepEqual(await googleKey.readAccountParts('good', name, ASHA, drive.fetch), [], 'taken out again');
+  assert.equal(drive.files.length, 4, "nothing else in the folder is touched");
+
+  drive.refuseWith(403);
+  await assert.rejects(googleKey.ensureAccountPart('good', name, ASHA, part(), drive.fetch), { code: 'drive_refused' }, 'Drive switched off, or full');
+  // Google's own reason for a 403, in words: the usual set-up slip is the Drive API turned on in another project.
+  const off = { error: { code: 403, status: 'PERMISSION_DENIED', message: 'Google Drive API has not been used in project 123456789012 before or it is disabled.',
+    errors: [{ reason: 'accessNotConfigured' }], details: [{ reason: 'SERVICE_DISABLED', metadata: { consumer: 'projects/123456789012' } }] } };
+  assert.match(googleKey.driveRefusalText(off), /Drive API isn't turned on .*\(123456789012\)/, 'API off: says so, with the project');
+  assert.match(googleKey.driveRefusalText({ error: { errors: [{ reason: 'storageQuotaExceeded' }] } }), /storage is full/);
+  assert.match(googleKey.driveRefusalText({ error: { details: [{ reason: 'ACCESS_TOKEN_SCOPE_INSUFFICIENT' }] } }), /permission/);
+  assert.match(googleKey.driveRefusalText({ error: { errors: [{ reason: 'somethingNew' }] } }), /said no \(somethingNew\)/, 'an unknown reason is named');
+  assert.match(googleKey.driveRefusalText(null), /^Google Drive said no\. /, 'no body: the general words');
+  await assert.rejects(googleKey.readAccountParts('good', name, ASHA, async () => ({ ok: false, status: 403, json: async () => off, text: async () => JSON.stringify(off) })),
+    { code: 'drive_refused', message: /isn't turned on/ });
+  await assert.rejects(googleKey.readAccountParts('good', name, ASHA, async () => { throw new Error('offline'); }), { code: 'unreachable' });
+  await assert.rejects(googleKey.createAccountPart('good', name, ASHA, 'short', drive.fetch), /32 bytes/);
+
+  assert.ok(drive.asked.length > 10 && drive.asked.every((a) => new URL(a.url).hostname === 'www.googleapis.com'), 'every request goes to Google, none to AskLocker');
+  assert.ok(drive.asked.every((a) => a.auth?.startsWith('Bearer ')), "with the page's permission from Google");
+  const text = readFileSync(new URL('../../src/lib/google-key-drive.ts', import.meta.url), 'utf8') + readFileSync(new URL('../../src/lib/google-key.web.ts', import.meta.url), 'utf8');
+  assert.ok(!/supabase|functions\.invoke|localStorage|sessionStorage|storageSet/.test(text.replace(/\/\/.*$/gm, '')),
+    "the permission and the Google part are never stored, and never sent to AskLocker's servers");
+  assert.ok(!/access_type|offline|refresh_token/.test(text), 'no lasting permission is asked for: an hour, in the page, and gone');
+
+  // Signing in and setting up the key in one step (google-return.web.ts): Google's answer comes back after
+  // the `#`, which no server sees; the Drive permission is not stored; and it is taken out of the address
+  // before the Supabase client is made, so supabase-js never reads it.
+  const ret = readFileSync(new URL('../../src/lib/google-return.web.ts', import.meta.url), 'utf8');
+  const retCode = ret.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  assert.ok(/response_type: 'id_token token'/.test(retCode) && !/response_mode/.test(retCode), "Google answers after the '#', never in the query a server logs");
+  assert.ok(!/access_type|offline|refresh_token|prompt:/.test(retCode), 'no lasting permission, and Google asks only the first time');
+  assert.ok(!/supabase/i.test(retCode), "the sign-in's Google side never talks to AskLocker's servers itself");
+  assert.ok(!/(localStorage|sessionStorage)[^;]*access/i.test(retCode) && /setItem\(STARTED, JSON\.stringify\(\{ state, nonce: raw, at/.test(retCode),
+    'only the one-time values are kept in the tab, never a token');
+  const supa = readFileSync(new URL('../../src/lib/supabase.ts', import.meta.url), 'utf8');
+  assert.ok(supa.indexOf('captureGoogleReturn();') > 0 && supa.indexOf('captureGoogleReturn();') < supa.indexOf('createClient<'),
+    "Google's answer leaves the address before supabase-js reads it");
+  assert.ok(/url\.pathname !== RETURN_PATH/.test(supa), 'and supabase-js never treats /keys as its own sign-in');
+  const keysScreen = readFileSync(new URL('../../src/app/keys.tsx', import.meta.url), 'utf8');
+  assert.ok(/holdGoogleKeyToken\(user\.email, answer\.accessToken!/.test(keysScreen)
+    && /signInWithGoogleToken\(answer\.idToken, nonce\)/.test(keysScreen), 'the ID token goes to sign in, the Drive permission only to this page\'s memory');
 });
 
 await test('e2e: a device keeps a copy only its own key opens, and the old backup format still opens', async () => {

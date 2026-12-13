@@ -144,7 +144,7 @@ function main() {
   }
 
   const drafts = videos.filter((v) => v.draft).length;
-  log(`${production ? 'Production' : 'Not production (noindex, drafts shown)'}: wrote the landing page, the privacy policy, the terms, refunds and contact pages, ${videos.length - drafts} published film(s)${drafts ? ` and ${drafts} draft(s)` : ''}, robots.txt, sitemap.xml, llms.txt and llms-full.txt into ${out}.`);
+  log(`${production ? 'Production' : 'Not production (noindex, drafts shown)'}: wrote the landing page, the privacy policy, ${LEGAL_PAGES.map((d) => d.path.slice(1)).join(', ')}, ${videos.length - drafts} published film(s)${drafts ? ` and ${drafts} draft(s)` : ''}, robots.txt, sitemap.xml, llms.txt and llms-full.txt into ${out}.`);
 }
 
 main();
