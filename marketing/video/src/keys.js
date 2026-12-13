@@ -91,9 +91,9 @@ const REELS = {
   read: { scenes: ['locker', 'make'], hook: ['Can AskLocker', 'read my papers?'], cover: ['locker', 9.0] },
   key: { scenes: ['halves', 'alone', 'meet'], cover: ['halves', 10.5] },
   newphone: { scenes: ['newphone'], cover: ['newphone', 9.5] },
-  family: { scenes: ['family'], cover: ['family', 7.5] },
+  family: { scenes: ['family'], cover: ['family', 8.6] },
   ai: { scenes: ['asking'], hook: ['Does the AI', 'read my documents?'], cover: ['asking', 7.5] },
-  sees: { scenes: ['sees'], cover: ['sees', 8.0] },
+  sees: { scenes: ['sees'], cover: ['sees', 9.6] },
 };
 const REEL = new URLSearchParams(location.search).get('reel') || '';
 if (REEL && !REELS[REEL]) throw new Error(`No reel "${REEL}": one of ${Object.keys(REELS).join(', ')}`);
