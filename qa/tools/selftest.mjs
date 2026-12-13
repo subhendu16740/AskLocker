@@ -2248,6 +2248,16 @@ await test("e2e: the Google account's part is one small file in Drive's hidden f
 
   drive.refuseWith(403);
   await assert.rejects(googleKey.ensureAccountPart('good', name, ASHA, part(), drive.fetch), { code: 'drive_refused' }, 'Drive switched off, or full');
+  // Google's own reason for a 403, in words: the usual set-up slip is the Drive API turned on in another project.
+  const off = { error: { code: 403, status: 'PERMISSION_DENIED', message: 'Google Drive API has not been used in project 123456789012 before or it is disabled.',
+    errors: [{ reason: 'accessNotConfigured' }], details: [{ reason: 'SERVICE_DISABLED', metadata: { consumer: 'projects/123456789012' } }] } };
+  assert.match(googleKey.driveRefusalText(off), /Drive API isn't turned on .*\(123456789012\)/, 'API off: says so, with the project');
+  assert.match(googleKey.driveRefusalText({ error: { errors: [{ reason: 'storageQuotaExceeded' }] } }), /storage is full/);
+  assert.match(googleKey.driveRefusalText({ error: { details: [{ reason: 'ACCESS_TOKEN_SCOPE_INSUFFICIENT' }] } }), /permission/);
+  assert.match(googleKey.driveRefusalText({ error: { errors: [{ reason: 'somethingNew' }] } }), /said no \(somethingNew\)/, 'an unknown reason is named');
+  assert.match(googleKey.driveRefusalText(null), /^Google Drive said no\. /, 'no body: the general words');
+  await assert.rejects(googleKey.readAccountParts('good', name, ASHA, async () => ({ ok: false, status: 403, json: async () => off, text: async () => JSON.stringify(off) })),
+    { code: 'drive_refused', message: /isn't turned on/ });
   await assert.rejects(googleKey.readAccountParts('good', name, ASHA, async () => { throw new Error('offline'); }), { code: 'unreachable' });
   await assert.rejects(googleKey.createAccountPart('good', name, ASHA, 'short', drive.fetch), /32 bytes/);
 
