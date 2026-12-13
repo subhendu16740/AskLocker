@@ -35,7 +35,7 @@ The short asks: "What does this GST notice want from us?" (notice for scrutiny o
 
 **To send** (WhatsApp, with the short):
 
-> Namaste {name}. I built AskLocker for a business's papers. It explains the long ones: ask "What does this GST notice want from us?" and get the answer in plain words, from your own document. Your team joins by invitation. Free to start: asklocker.com
+> Namaste {name}. I built AskLocker for a business's papers. It explains the long ones: ask "What does this GST notice want from us?" and get the answer in plain words, from your own document. Your team joins by invitation. Free to start: asklocker.com Or write to marketing@asklocker.com.
 
 ## Contracts
 
@@ -47,7 +47,7 @@ The short asks: "What can we do if Kapoor Builders pays late?" (supply agreement
 
 **To send** (WhatsApp, with the short):
 
-> Namaste {name}. I built AskLocker for a business's papers. It explains the long ones: ask "What can we do if Kapoor Builders pays late?" and get the answer in plain words, from your own document. Your team joins by invitation. Free to start: asklocker.com
+> Namaste {name}. I built AskLocker for a business's papers. It explains the long ones: ask "What can we do if Kapoor Builders pays late?" and get the answer in plain words, from your own document. Your team joins by invitation. Free to start: asklocker.com Or write to marketing@asklocker.com.
 
 ## Purchase orders
 
@@ -59,7 +59,7 @@ The short asks: "What's the penalty if we deliver the Sai Infra order late?" (pu
 
 **To send** (WhatsApp, with the short):
 
-> Namaste {name}. I built AskLocker for a business's papers. It explains the long ones: ask "What's the penalty if we deliver the Sai Infra order late?" and get the answer in plain words, from your own document. Your team joins by invitation. Free to start: asklocker.com
+> Namaste {name}. I built AskLocker for a business's papers. It explains the long ones: ask "What's the penalty if we deliver the Sai Infra order late?" and get the answer in plain words, from your own document. Your team joins by invitation. Free to start: asklocker.com Or write to marketing@asklocker.com.
 
 ## Business loan
 
@@ -71,7 +71,7 @@ The short asks: "What does the bank ask of us under the business loan?" (sanctio
 
 **To send** (WhatsApp, with the short):
 
-> Namaste {name}. I built AskLocker for a business's papers. It explains the long ones: ask "What does the bank ask of us under the business loan?" and get the answer in plain words, from your own document. Your team joins by invitation. Free to start: asklocker.com
+> Namaste {name}. I built AskLocker for a business's papers. It explains the long ones: ask "What does the bank ask of us under the business loan?" and get the answer in plain words, from your own document. Your team joins by invitation. Free to start: asklocker.com Or write to marketing@asklocker.com.
 
 ## Shop lease
 
@@ -83,7 +83,7 @@ The short asks: "Can we sublet the back room of the shop?" (lease deed, 22 pages
 
 **To send** (WhatsApp, with the short):
 
-> Namaste {name}. I built AskLocker for a business's papers. It explains the long ones: ask "Can we sublet the back room of the shop?" and get the answer in plain words, from your own document. Your team joins by invitation. Free to start: asklocker.com
+> Namaste {name}. I built AskLocker for a business's papers. It explains the long ones: ask "Can we sublet the back room of the shop?" and get the answer in plain words, from your own document. Your team joins by invitation. Free to start: asklocker.com Or write to marketing@asklocker.com.
 
 ## Staff
 
@@ -95,7 +95,7 @@ The short asks: "How much notice does Imran have to give?" (appointment letter, 
 
 **To send** (WhatsApp, with the short):
 
-> Namaste {name}. I built AskLocker for a business's papers. It explains the long ones: ask "How much notice does Imran have to give?" and get the answer in plain words, from your own document. Your team joins by invitation. Free to start: asklocker.com
+> Namaste {name}. I built AskLocker for a business's papers. It explains the long ones: ask "How much notice does Imran have to give?" and get the answer in plain words, from your own document. Your team joins by invitation. Free to start: asklocker.com Or write to marketing@asklocker.com.
 
 ## Making them again
 

@@ -68,6 +68,12 @@ documents explained in plain words (a GST notice, a contract, a lease) are in
 
 ## Before posting
 
+- **Which email address**: `marketing@asklocker.com` on anything for
+  businesses and partners (the pamphlets, the business WhatsApp messages);
+  `support@asklocker.com` for people using the app. Both are Cloudflare
+  Email Routing addresses that forward to the owner's inbox; replies go out
+  as them through Gmail's "Send mail as".
+
 - **The plans and prices** are the ones of 27 October 2026 (Family Plus ₹99 a
   month, business plans from ₹499 + GST). They change without a release:
   check them against the app's Plans page first.

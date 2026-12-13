@@ -165,6 +165,9 @@ export const PAMPHLET = {
   privacy: 'Sent and stored encrypted. In AskLocker, only your team can open them.',
   plans: 'Free to start · Plans from ₹499 a month + GST',
   url: 'asklocker.com',
+  // Where a business writes for a demo or a question (Cloudflare Email
+  // Routing, to the owner's inbox; support@ is for people using the app).
+  contact: 'marketing@asklocker.com',
 };
 
 /** Where a pamphlet's QR code goes: the home page, marked with where it came from. */

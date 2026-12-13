@@ -58,7 +58,7 @@ you add. Keep captions the same way.
 
 **To send** (WhatsApp, with the short):
 
-> Namaste {name}. I built AskLocker for a business's papers: add bills, licences and contracts once, and anyone on your team can ask, like "When does the godown's fire NOC expire?", and get the answer with the document. Free to start: asklocker.com
+> Namaste {name}. I built AskLocker for a business's papers: add bills, licences and contracts once, and anyone on your team can ask, like "When does the godown's fire NOC expire?", and get the answer with the document. Free to start: asklocker.com Or write to marketing@asklocker.com.
 
 ## Making them again
 

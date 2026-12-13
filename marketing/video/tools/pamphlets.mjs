@@ -160,7 +160,7 @@ function pageHtml(key, S, phone, mark) {
     </div>
     <div class="qr"><div class="code">${qrSvg(pamphletUrl(key), { color: '#0B3B38' })}</div><span>Scan to start</span></div>
   </footer>
-  <div class="fine">The screen shows a fictional business. Questions: support@asklocker.com</div>
+  <div class="fine">The screen shows a fictional business. Questions or a demo: ${PAMPHLET.contact}</div>
 </div></body></html>`;
 }
 

@@ -34,7 +34,7 @@ The short asks: "What rate did Prakash Wires quote for 2.5 sq mm wire?"
 
 **To send** (WhatsApp, with the short):
 
-> Namaste {name}. I built AskLocker for a business's papers: bills, quotes, invoices, leases, registrations. Ask "What rate did Prakash Wires quote for 2.5 sq mm wire?" and get the answer with the document it came from. Your team joins by invitation. Free to start: asklocker.com
+> Namaste {name}. I built AskLocker for a business's papers: bills, quotes, invoices, leases, registrations. Ask "What rate did Prakash Wires quote for 2.5 sq mm wire?" and get the answer with the document it came from. Your team joins by invitation. Free to start: asklocker.com Or write to marketing@asklocker.com.
 
 ## GST
 
@@ -46,7 +46,7 @@ The short asks: "What's Shree Ganesh Traders' GSTIN?"
 
 **To send** (WhatsApp, with the short):
 
-> Namaste {name}. I built AskLocker for a business's papers: bills, quotes, invoices, leases, registrations. Ask "What's Shree Ganesh Traders' GSTIN?" and get the answer with the document it came from. Your team joins by invitation. Free to start: asklocker.com
+> Namaste {name}. I built AskLocker for a business's papers: bills, quotes, invoices, leases, registrations. Ask "What's Shree Ganesh Traders' GSTIN?" and get the answer with the document it came from. Your team joins by invitation. Free to start: asklocker.com Or write to marketing@asklocker.com.
 
 ## Bank details
 
@@ -58,7 +58,7 @@ The short asks: "What's our current account number and IFSC?"
 
 **To send** (WhatsApp, with the short):
 
-> Namaste {name}. I built AskLocker for a business's papers: bills, quotes, invoices, leases, registrations. Ask "What's our current account number and IFSC?" and get the answer with the document it came from. Your team joins by invitation. Free to start: asklocker.com
+> Namaste {name}. I built AskLocker for a business's papers: bills, quotes, invoices, leases, registrations. Ask "What's our current account number and IFSC?" and get the answer with the document it came from. Your team joins by invitation. Free to start: asklocker.com Or write to marketing@asklocker.com.
 
 ## Shop lease
 
@@ -70,7 +70,7 @@ The short asks: "When does our shop lease end, and what's the rent?"
 
 **To send** (WhatsApp, with the short):
 
-> Namaste {name}. I built AskLocker for a business's papers: bills, quotes, invoices, leases, registrations. Ask "When does our shop lease end, and what's the rent?" and get the answer with the document it came from. Your team joins by invitation. Free to start: asklocker.com
+> Namaste {name}. I built AskLocker for a business's papers: bills, quotes, invoices, leases, registrations. Ask "When does our shop lease end, and what's the rent?" and get the answer with the document it came from. Your team joins by invitation. Free to start: asklocker.com Or write to marketing@asklocker.com.
 
 ## Staff
 
@@ -82,7 +82,7 @@ The short asks: "When did Imran join, and what is his salary?"
 
 **To send** (WhatsApp, with the short):
 
-> Namaste {name}. I built AskLocker for a business's papers: bills, quotes, invoices, leases, registrations. Ask "When did Imran join, and what is his salary?" and get the answer with the document it came from. Your team joins by invitation. Free to start: asklocker.com
+> Namaste {name}. I built AskLocker for a business's papers: bills, quotes, invoices, leases, registrations. Ask "When did Imran join, and what is his salary?" and get the answer with the document it came from. Your team joins by invitation. Free to start: asklocker.com Or write to marketing@asklocker.com.
 
 ## Payments due
 
@@ -94,7 +94,7 @@ The short asks: "When is the Kapoor Builders invoice due, and how much?"
 
 **To send** (WhatsApp, with the short):
 
-> Namaste {name}. I built AskLocker for a business's papers: bills, quotes, invoices, leases, registrations. Ask "When is the Kapoor Builders invoice due, and how much?" and get the answer with the document it came from. Your team joins by invitation. Free to start: asklocker.com
+> Namaste {name}. I built AskLocker for a business's papers: bills, quotes, invoices, leases, registrations. Ask "When is the Kapoor Builders invoice due, and how much?" and get the answer with the document it came from. Your team joins by invitation. Free to start: asklocker.com Or write to marketing@asklocker.com.
 
 ## Registrations
 
@@ -106,7 +106,7 @@ The short asks: "What's our Udyam registration number?"
 
 **To send** (WhatsApp, with the short):
 
-> Namaste {name}. I built AskLocker for a business's papers: bills, quotes, invoices, leases, registrations. Ask "What's our Udyam registration number?" and get the answer with the document it came from. Your team joins by invitation. Free to start: asklocker.com
+> Namaste {name}. I built AskLocker for a business's papers: bills, quotes, invoices, leases, registrations. Ask "What's our Udyam registration number?" and get the answer with the document it came from. Your team joins by invitation. Free to start: asklocker.com Or write to marketing@asklocker.com.
 
 ## Making them again
 

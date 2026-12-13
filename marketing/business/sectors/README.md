@@ -29,7 +29,7 @@ The short asks: "When is the next hearing in Mehra v. Kapoor, and what for?"
 
 **To send** (WhatsApp, with the short and the pamphlet PNG):
 
-> Namaste {name}. I built AskLocker: a place for every order, notice and agreement, where you just ask ("When is the next hearing in Mehra v. Kapoor?") and get the answer with the document it came from. Your juniors and clerk can join by invitation. Free to start. Here is a 15-second video and a one-page sheet. Happy to set it up with you in 15 minutes.
+> Namaste {name}. I built AskLocker: a place for every order, notice and agreement, where you just ask ("When is the next hearing in Mehra v. Kapoor?") and get the answer with the document it came from. Your juniors and clerk can join by invitation. Free to start. Here is a 15-second video and a one-page sheet. Happy to set it up with you in 15 minutes. Or write to marketing@asklocker.com.
 
 ## Chartered accountants
 
@@ -43,7 +43,7 @@ The short asks: "When did we file Verma Foods' GSTR-3B for October, and how much
 
 **To send** (WhatsApp, with the short and the pamphlet PNG):
 
-> Namaste {name}. I built AskLocker: every client's returns, challans and notices in one place, read the moment they're added. Ask "When did we file Verma Foods' GSTR-3B for October?" and get the answer with the document. Your team and articles join by invitation, and clients can invite you into their business vault too. Free to start. Here's a 15-second video and a one-page sheet.
+> Namaste {name}. I built AskLocker: every client's returns, challans and notices in one place, read the moment they're added. Ask "When did we file Verma Foods' GSTR-3B for October?" and get the answer with the document. Your team and articles join by invitation, and clients can invite you into their business vault too. Free to start. Here's a 15-second video and a one-page sheet. Or write to marketing@asklocker.com.
 
 ## Clinics
 
@@ -57,7 +57,7 @@ The short asks: "When does our clinic registration need renewing?"
 
 **To send** (WhatsApp, with the short and the pamphlet PNG):
 
-> Namaste Dr {name}. I built AskLocker for a clinic's own papers: registrations, licences, NOCs, service contracts and supplier bills, in one place. Ask "When does our clinic registration need renewing?" and get the answer with the certificate, and on a paid plan a reminder 90, 30 and 7 days before. Free to start. Here's a 15-second video and a one-page sheet.
+> Namaste Dr {name}. I built AskLocker for a clinic's own papers: registrations, licences, NOCs, service contracts and supplier bills, in one place. Ask "When does our clinic registration need renewing?" and get the answer with the certificate, and on a paid plan a reminder 90, 30 and 7 days before. Free to start. Here's a 15-second video and a one-page sheet. Or write to marketing@asklocker.com.
 
 ## Real estate
 
@@ -71,7 +71,7 @@ The short asks: "When does the rent agreement for Flat 304, Green Park end, and 
 
 **To send** (WhatsApp, with the short and the pamphlet PNG):
 
-> Namaste {name}. I built AskLocker: every deed, agreement, NOC and receipt for every property in one place. Ask "When does the rent agreement for Flat 304 end?" and get the answer with the agreement, and send a tenant or buyer just that one paper by link. Free to start. Here is a 15-second video and a one-page sheet.
+> Namaste {name}. I built AskLocker: every deed, agreement, NOC and receipt for every property in one place. Ask "When does the rent agreement for Flat 304 end?" and get the answer with the agreement, and send a tenant or buyer just that one paper by link. Free to start. Here is a 15-second video and a one-page sheet. Or write to marketing@asklocker.com.
 
 ## Insurance advisors
 
@@ -85,7 +85,7 @@ The short asks: "What is the sum insured on Ramesh Rao's health policy, and when
 
 **To send** (WhatsApp, with the short and the pamphlet PNG):
 
-> Namaste {name}. I built AskLocker: your clients' policies, renewal notices and claim papers in one place. Ask "What is the sum insured on Ramesh Rao's health policy?" and get the answer with the policy, and on a paid plan see every renewal in the next 90 days. Free to start. Here's a 15-second video and a one-page sheet.
+> Namaste {name}. I built AskLocker: your clients' policies, renewal notices and claim papers in one place. Ask "What is the sum insured on Ramesh Rao's health policy?" and get the answer with the policy, and on a paid plan see every renewal in the next 90 days. Free to start. Here's a 15-second video and a one-page sheet. Or write to marketing@asklocker.com.
 
 ## Transport
 
@@ -99,7 +99,7 @@ The short asks: "When does the fitness certificate for MH-12-XY-4821 expire?"
 
 **To send** (WhatsApp, with the short and the pamphlet PNG):
 
-> Namaste {name}. I built AskLocker: every RC, permit, fitness certificate, insurance and PUC for every vehicle in one place. Ask "When does the fitness for MH-12-XY-4821 expire?" and get the answer with the certificate, and on a paid plan a reminder 90, 30 and 7 days before. Free to start. Here is a 15-second video and a one-page sheet.
+> Namaste {name}. I built AskLocker: every RC, permit, fitness certificate, insurance and PUC for every vehicle in one place. Ask "When does the fitness for MH-12-XY-4821 expire?" and get the answer with the certificate, and on a paid plan a reminder 90, 30 and 7 days before. Free to start. Here is a 15-second video and a one-page sheet. Or write to marketing@asklocker.com.
 
 ## How to use them
 
