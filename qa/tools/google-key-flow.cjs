@@ -269,6 +269,41 @@ const ok = (cond, what) => { if (!cond) throw new Error(`FAILED: ${what}`); cons
     ok(db.registered === 1, 'no new keys were made');
     await shot(d5.page, '7-signed-in-with-key.png');
 
+    // ── Security has no Encryption keys row: nothing to manage ──
+    await d5.page.goto(`${ORIGIN}/settings/security`);
+    await d5.page.getByText('Sign out on every device').waitFor({ timeout: 30000 });
+    ok(await d5.page.getByText('Encryption keys').count() === 0, 'Security shows no Encryption keys row');
+
+    // ── Signing out forgets keys kept in Google; signing in brings the same ones back ──
+    const keysHere = (page) => page.evaluate(() => new Promise((resolve) => {
+      const req = indexedDB.open('asklocker-keys', 1);
+      req.onerror = () => resolve(-1);
+      req.onsuccess = () => {
+        const dbh = req.result;
+        const names = [...dbh.objectStoreNames];
+        if (!names.length) return resolve(0);
+        const tx = dbh.transaction(names, 'readonly');
+        let total = 0; let left = names.length;
+        for (const n of names) tx.objectStore(n).count().onsuccess = (e) => { total += e.target.result; if (--left === 0) resolve(total); };
+      };
+    }));
+    ok(await keysHere(d5.page) > 0, 'the keys are on this device while signed in');
+    await d5.page.goto(`${ORIGIN}/settings/encryption`);
+    const keyIdBefore = (await d5.page.getByText(/^Key ID /).first().textContent()).trim();
+    const registeredBefore = db.registered;
+    await d5.page.goto(`${ORIGIN}/settings`);
+    await d5.page.getByText('Sign Out', { exact: true }).first().click();
+    await d5.page.waitForURL(/\/login|\/onboarding/, { timeout: 30000 });
+    ok(await keysHere(d5.page) === 0, 'signing out forgot the keys on this device, with no switch');
+    await d5.page.goto(`${ORIGIN}/login`);
+    await d5.page.getByText('Continue with Google', { exact: true }).first().click();
+    await d5.page.waitForURL(`${ORIGIN}/home`, { timeout: 30000 });
+    await d5.page.goto(`${ORIGIN}/settings/encryption`);
+    const keyIdBack = (await d5.page.getByText(/^Key ID /).first().textContent()).trim();
+    ok(keyIdBack === keyIdBefore && db.registered === registeredBefore, 'signing in again brought the same keys back, and none were made');
+    await d5.page.getByText('They go when you sign out', { exact: false }).waitFor({ timeout: 10000 });
+    ok(await d5.page.getByText('Shared computer: forget them when I sign out').count() === 0, 'no shared-computer switch for keys kept in Google');
+
     // ── Device 6: a brand-new account: the key is made at sign-up ──
     db.identity = null; db.account = null; drive.files.splice(0);
     const d6 = await device(browser, 'new person', { signedIn: false });

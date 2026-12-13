@@ -684,10 +684,32 @@ export async function setForgetKeysOnSignOut(userId: string, on: boolean): Promi
   else await storageRemove(accountKey.keysOnSignOut(userId));
 }
 
-/** At sign-out (auth.tsx): the keys go too, where the person asked. */
+/**
+ * Whether this device's keys are the ones kept in the person's Google
+ * account (078), so the next Google sign-in brings them back by itself.
+ * Unknown (offline, before 078) reads as no: nothing is forgotten that might
+ * not come back.
+ */
+async function keptInGoogle(userId: string): Promise<boolean> {
+  try {
+    const [kept, account] = await Promise.all([readKept(userId), fetchAccountKeyUnlock()]);
+    return !!kept && !!account && account.identityVersion === kept.keyVersion;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * At sign-out (auth.tsx), before the session goes. Keys kept in the Google
+ * account always go: signing in with Google brings them back, so a shared
+ * or borrowed computer keeps nothing, with no switch to explain (the
+ * owner's ask, 13 December 2026). Keys kept only here go where the person
+ * asked (the shared-computer switch), since nothing would bring them back.
+ */
 export async function forgetKeysAtSignOut(userId: string): Promise<void> {
+  const forget = (await keptInGoogle(userId)) || (await forgetsKeysOnSignOut(userId));
   forgetGoogleKeyToken();
-  if (await forgetsKeysOnSignOut(userId)) await forgetKeysOnThisDevice(userId);
+  if (forget) await forgetKeysOnThisDevice(userId);
 }
 
 /** Test builds only: forgets the keys on the account and here (refused once they open a locked vault). */
