@@ -6,6 +6,7 @@ import {
   overlaySealed, overlayVaultNames, readOnDevice, updateLockedDocument, sealCard, sealChat, sealDocument, sealNoteBody, sealPerson,
   sealTreeLinks, searchLockedVaults, type LockProgress, type SealedCard,
 } from './vault-lock';
+import { forgetKeysAtSignOut } from './vault-keys';
 import { insertSealedDocument } from './e2e-api';
 import { connectInTree, linksAmong } from './tree-rules';
 import { accountKey, storageGet, storageSet } from './storage';
@@ -1419,6 +1420,8 @@ export async function signOutEverywhere(): Promise<void> {
   if (data.user) {
     const { error: pushErr } = await supabase.from('push_subscriptions').delete().eq('user_id', data.user.id);
     if (pushErr && !isMissingMigration(pushErr)) throw pushErr;
+    // As at an ordinary sign-out (auth.tsx): keys kept in Google go from this device too.
+    await forgetKeysAtSignOut(data.user.id).catch(() => undefined);
   }
   const { error } = await supabase.auth.signOut({ scope: 'global' });
   if (error) throw error;

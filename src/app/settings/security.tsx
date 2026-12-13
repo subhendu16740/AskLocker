@@ -111,14 +111,9 @@ export default function SecurityScreen() {
           </Card>
         )}
 
-        {/* End-to-end encryption, Phase 1: test builds only, while nothing is encrypted. */}
-        {Platform.OS === 'web' && !isProduction && (
-          <Card>
-            <CardTitle icon="key">Encryption keys</CardTitle>
-            <Body>Test builds only. Set up the keys that will lock your documents.</Body>
-            <SecondaryButton label="Open" icon="chevron-right" onPress={() => router.push('/settings/encryption' as any)} />
-          </Card>
-        )}
+        {/* No Encryption keys row (13 December 2026): signing in with Google sets up
+            or brings back the key (google-return.web.ts). The screen is reached from
+            Home's card, for the rare device without its key. */}
 
         <Card>
           <CardTitle icon="smartphone">Sign out on every device</CardTitle>

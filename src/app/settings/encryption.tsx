@@ -441,16 +441,19 @@ export default function EncryptionKeysScreen() {
 
             <Card>
               <CardTitle icon="smartphone">This device</CardTitle>
-              <Body>{googleOk && state.google
-                ? 'Forget the keys here. Continue with Google brings them back.'
+              <Body>{state.kind === 'ready' && state.google
+                ? 'They go when you sign out, and come back when you sign in with Google.'
                 : "Forget the keys here. Your phone's lock, another device or your backup key brings them back."}</Body>
               <SecondaryButton label="Forget keys on this device" disabled={busy}
                 onPress={() => run(async () => { await forgetKeysOnThisDevice(userId); await refresh(); })} />
-              <View style={styles.lockRow}>
-                <Body>Shared computer: forget them when I sign out</Body>
-                <Toggle label="Shared computer: forget them when I sign out" value={sharedComputer}
-                  onChange={(on) => { setSharedComputer(on); setForgetKeysOnSignOut(userId, on).catch(() => undefined); }} />
-              </View>
+              {/* Keys kept in Google always go at sign-out (forgetKeysAtSignOut); a switch only for the rest. */}
+              {!(state.kind === 'ready' && state.google) && (
+                <View style={styles.lockRow}>
+                  <Body>Shared computer: forget them when I sign out</Body>
+                  <Toggle label="Shared computer: forget them when I sign out" value={sharedComputer}
+                    onChange={(on) => { setSharedComputer(on); setForgetKeysOnSignOut(userId, on).catch(() => undefined); }} />
+                </View>
+              )}
             </Card>
           </>
         )}

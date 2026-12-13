@@ -133,9 +133,9 @@ The owner's, 3 and 4 November 2026.
 
 ### A person's keys
 
-1. **Made on the device, without a screen.** The first time someone opens
-   Settings › Security › Encryption keys in a test build (later: the first
-   sign-in), the app makes their identity: an ECDH key (others lock vault
+1. **Made on the device, without a screen.** At the first sign-in with
+   Google (test builds, since 13 December 2026; see 3 below), the app makes
+   their identity: an ECDH key (others lock vault
    keys for it) and an ECDSA key (they sign with it). The public halves
    and their fingerprint go to `user_keys` (070).
 2. **Kept on the device** in IndexedDB (`asklocker-keys`): the identity
@@ -145,8 +145,11 @@ The owner's, 3 and 4 November 2026.
    key. That copy opens with the device key beside it, so a script running
    in AskLocker's page could read the keys out, not only use them; what
    stops that is the page sending no such script (see "Limits that stay
-   true"). On a shared computer, Settings › Security › Encryption keys ›
-   "Shared computer" forgets them at sign-out (074).
+   true"). **They go at every sign-out** when they are kept in the
+   Google account (13 December 2026), since the next Google sign-in brings
+   them back, so a shared computer keeps nothing and there is no switch.
+   Keys kept only on devices go at sign-out where the person asked
+   (Encryption keys › "Shared computer", 074).
 3. **Back on a new device: their Google account** (078, the owner's ask,
    12 December 2026: nobody keeps track of a key, and nothing is lost with
    a phone). One tap on **Continue with Google**, which nearly everyone
