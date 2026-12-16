@@ -49,6 +49,8 @@ export interface AnalyticsEvents {
   // A family vault made a business vault (054): the small business that
   // started on Family Plus and grew.
   vault_made_business: Record<string, never>;
+  /** The launch offer's free month started (079), and from where: right after creating a vault, Home's card, or Plans. */
+  launch_trial_started: { kind: 'family' | 'business'; where: 'created' | 'home' | 'plans' };
   // A business's own notes and bills (056): whether a note has a reminder,
   // never what it says.
   note_added: { reminder: boolean };

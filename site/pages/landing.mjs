@@ -163,13 +163,15 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&m.open){m.o
 
 /** The app as structured data: what it is, what it costs, what it does. */
 function appNode() {
-  const offer = (name, price, gst) => ({
+  // No GST is charged while AskLocker is not GST-registered, so a price is the
+  // whole price.
+  const offer = (name, price) => ({
     '@type': 'Offer',
     name,
     price: String(price),
     priceCurrency: 'INR',
     url: abs('/#pricing'),
-    ...(price ? { priceSpecification: { '@type': 'UnitPriceSpecification', price, priceCurrency: 'INR', billingDuration: 'P1M', unitText: 'MONTH', valueAddedTaxIncluded: !gst } } : {}),
+    ...(price ? { priceSpecification: { '@type': 'UnitPriceSpecification', price, priceCurrency: 'INR', billingDuration: 'P1M', unitText: 'MONTH', valueAddedTaxIncluded: true } } : {}),
   });
   return {
     '@type': 'WebApplication',
@@ -184,8 +186,8 @@ function appNode() {
     image: abs('/icon-512.png'),
     publisher: { '@id': abs('/#org') },
     offers: [
-      ...familyPlans.map((p) => offer(p.name, p.price.inr, false)),
-      ...businessColumns.filter((c) => c.price).map((c) => offer(`Business ${c.name}`, c.price, true)),
+      ...familyPlans.map((p) => offer(p.name, p.price.inr)),
+      ...businessColumns.filter((c) => c.price).map((c) => offer(`Business ${c.name}`, c.price)),
     ],
     featureList: MODES.flatMap((m) => [...m.steps, ...m.features].map((f) => f.title)).filter((t, i, all) => all.indexOf(t) === i),
     availableLanguage: facts.voiceLanguages.map((l) => l.english),

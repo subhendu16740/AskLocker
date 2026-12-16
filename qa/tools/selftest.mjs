@@ -46,6 +46,7 @@ import { estimateTokens } from '../../supabase/functions/_shared/tokens.ts';
 import { chunkText } from '../../supabase/functions/_shared/chunking.ts';
 import { MAX_DOCUMENT_TEXT, MAX_FILE_BYTES, QUESTION_INPUT_MAX, MAX_QUESTION_CHARS, fileTooLargeMessage, inVaultFolder, limitHint, providedTextLimit } from '../../supabase/functions/_shared/limits.ts';
 import { MAX_IMPORT_BYTES } from '../../supabase/functions/_shared/gmail-rules.ts';
+import { LAUNCH_OFFER_ENDS_AT, LAUNCH_OFFER_LAST_DAY, launchOfferLine, launchOfferOpen } from '../../supabase/functions/_shared/launch-offer.ts';
 import { BUSINESS_PLANS, BUSINESS_PRICE, BUSINESS_YEAR_PRICE, CLOSED_MESSAGE, plansHaveIndianLanguages, DEFAULT_PLAN_LIMITS, PLUS_FOR_SALE, PLUS_PRICE, PRO_PRICE, familyPlanName, isFamilyPlan, businessAmount, businessPrice, businessYearPrice, chatStorageFullMessage, fits, formatBytes, freeVaultsText, isBusinessPlan, nextBusinessPlan, personFits, personStorageFullMessage, planLabel, plusName, plusAmount, plusPrice, plusPrices, plusTwelveMonths, plusYearlyOffer, plusYearlySaving, storageFullMessage } from '../../supabase/functions/_shared/plan-text.ts';
 import { mentionsDate, mentionsAmount, mentionsPhone, mentionsText, refuses, devanagariShare, scriptShare, hasMarkdown } from '../lib/match.mjs';
 import { judgeAnswer } from '../lib/checks/ask.mjs';
@@ -801,11 +802,29 @@ await test('plans: every limit is finite, and a full vault says why and what to 
     const ratio = PRO_PRICE.monthly[c] / PLUS_PRICE.monthly[c];
     assert.ok(Math.abs(ratio - 2) < 0.05, `${c}: Pro is about twice Plus a month (${ratio})`);
   }
-  // Business prices before GST (066): a year about ten months.
+  // The launch offer (079): the app's date is the one the migration inserts,
+  // midnight at the end of the last day in India, and the words carry no
+  // price (the Android app may not point anyone to pay).
+  {
+    const sql = readFileSync(new URL('../../supabase/migrations/079_launch_offer.sql', import.meta.url), 'utf8');
+    const m = sql.match(/timestamptz '(\d{4}-\d{2}-\d{2}) 00:00:00\+05:30'/);
+    assert.ok(m, '079 inserts the offer\'s end');
+    const next = new Date(`${LAUNCH_OFFER_LAST_DAY}T00:00:00Z`);
+    next.setUTCDate(next.getUTCDate() + 1);
+    assert.equal(m[1], next.toISOString().slice(0, 10), '079 ends the offer the day after its last day, at midnight India time');
+    assert.equal(Date.parse(LAUNCH_OFFER_ENDS_AT), Date.parse(`${m[1]}T00:00:00+05:30`), 'LAUNCH_OFFER_ENDS_AT is the same moment');
+    assert.equal(launchOfferOpen(new Date('2027-02-28T18:29:59Z')), true);
+    assert.equal(launchOfferOpen(new Date('2027-02-28T18:30:00Z')), false);
+    assert.equal(launchOfferLine(), 'Launch offer: your first month of Family Plus free, until 28 February.');
+    assert.equal(launchOfferLine(true), 'Launch offer: your first month of Business Plus free, until 28 February.');
+    const reminder = sql.slice(sql.indexOf('FUNCTION public.queue_trial_reminders'));
+    assert.ok(!/₹|\$\d|rupee|price/i.test(reminder.slice(0, reminder.indexOf('$fn$;'))), 'the trial reminder names no price');
+  }
+  // Business prices, the whole price: no GST while not GST-registered (066): a year about ten months.
   assert.deepEqual(BUSINESS_PRICE, { business_plus: 499, business_pro: 999, business_enterprise: 3999 });
   assert.deepEqual(BUSINESS_YEAR_PRICE, { business_plus: 4999, business_pro: 9999, business_enterprise: 39999 });
-  assert.equal(businessPrice('business_pro'), '₹999 a month + GST');
-  assert.equal(businessYearPrice('business_enterprise'), '₹39,999 a year + GST');
+  assert.equal(businessPrice('business_pro'), '₹999 a month');
+  assert.equal(businessYearPrice('business_enterprise'), '₹39,999 a year');
   assert.equal(businessAmount('business_plus', 'yearly'), '₹4,999');
   // Reading documents in Indian languages: every paid plan, Plus and up (067).
   assert.ok(plansHaveIndianLanguages(['free', 'plus']));
@@ -1286,10 +1305,10 @@ await test('business plans: Plus, Pro and Enterprise, their prices and words, an
   assert.deepEqual(BUSINESS_PRICE, { business_plus: 499, business_pro: 999, business_enterprise: 3999 });
   assert.equal(businessAmount('business_plus'), '₹499');
   assert.equal(businessAmount('business_enterprise'), '₹3,999');
-  assert.equal(businessPrice('business_pro'), '₹999 a month + GST');
-  assert.equal(businessYearPrice('business_plus'), '₹4,999 a year + GST', 'a year is about ten months');
-  assert.equal(businessYearPrice('business_pro'), '₹9,999 a year + GST');
-  assert.equal(businessYearPrice('business_enterprise'), '₹39,999 a year + GST');
+  assert.equal(businessPrice('business_pro'), '₹999 a month');
+  assert.equal(businessYearPrice('business_plus'), '₹4,999 a year', 'a year is about ten months');
+  assert.equal(businessYearPrice('business_pro'), '₹9,999 a year');
+  assert.equal(businessYearPrice('business_enterprise'), '₹39,999 a year');
   for (const p of BUSINESS_PLANS) assert.ok(BUSINESS_YEAR_PRICE[p] < 12 * BUSINESS_PRICE[p], `${p}: a year costs less than twelve months`);
   assert.equal(planLabel('business_plus'), 'Plus');
   assert.equal(planLabel('business_pro'), 'Pro');

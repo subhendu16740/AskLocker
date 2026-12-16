@@ -47,10 +47,10 @@ export const POLICY_CHOICES = {
    * Whether the site has /refunds. Off since 12 December 2026, the owner's
    * call: AskLocker takes no payments yet, so it handles no refunds. Off,
    * the page is not written and the footer, the terms, sitemap.xml and
-   * llms.txt leave it out. Turn it on before asking Razorpay for live keys:
-   * their website review asks for a refund policy.
+   * llms.txt leave it out. On again since 16 December 2026, for Razorpay's
+   * website review, which asks for a refund policy.
    */
-  refundsPage: false,
+  refundsPage: true,
   /** A full refund when asked within this many days of a payment. */
   refundDays: 7,
   /** How long support takes to reply, in working days. */
@@ -133,7 +133,7 @@ export const familyPlans = [
   },
 ];
 
-/** A business's plans, before GST, set up on request (051). */
+/** A business's plans, set up on request (051). No GST is charged while AskLocker is not GST-registered. */
 export const businessPlans = [
   { id: 'business_plus', name: 'Plus', ...L.business.business_plus, price: BUSINESS_PRICE.business_plus, yearly: BUSINESS_YEAR_PRICE.business_plus },
   { id: 'business_pro', name: 'Pro', ...L.business.business_pro, price: BUSINESS_PRICE.business_pro, yearly: BUSINESS_YEAR_PRICE.business_pro },
@@ -161,7 +161,7 @@ export function listOf(items) {
 
 /**
  * A business's plans as the app's Plans page shows them (src/app/plus.tsx,
- * businessRows()): Free beside Plus, Pro and Enterprise. Prices before GST.
+ * businessRows()): Free beside Plus, Pro and Enterprise.
  */
 const shared = (b) => (b.questions == null ? 'No limit' : `${grouped(b.questions, false)} ${b.questionsShared ? 'shared' : 'per person'}`);
 export const businessColumns = [

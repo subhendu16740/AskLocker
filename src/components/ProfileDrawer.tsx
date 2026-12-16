@@ -28,6 +28,7 @@ import { router } from 'expo-router';
 import { useAuth } from '../lib/auth';
 import { useFamily, type AppMode } from '../lib/family-context';
 import { isBusinessVault, isPersonalVault, vaultName } from '../lib/vaults';
+import { emergencyCardsHere } from '../lib/emergency-here';
 import { useDrawer } from '../lib/drawer-context';
 import { useFamilyPlan, useModeOnPlus, type PlusFeature } from '../lib/family-plan';
 import { appVersion } from '../lib/app-info';
@@ -103,6 +104,8 @@ export default function ProfileDrawer() {
   const business = isBusinessVault(currentFamily);
   const items = menuItems
     .filter((item) => !(business && item.familyOnly) && !(!business && item.businessOnly))
+    // Not in the Android app's first release (emergency-here.ts).
+    .filter((item) => emergencyCardsHere || item.route !== '/emergency')
     .map((item) => (!business ? item
       : item.route === '/family' ? { ...item, icon: 'briefcase', label: 'Manage team' }
         : item.plans ? { ...item, label: 'Plans' }

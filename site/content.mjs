@@ -18,6 +18,7 @@
 //  - Numbers come from the constants (lib/facts.mjs), never typed in.
 //  - Claim only what the app does, on the plan that does it.
 
+import { launchOfferLine, launchOfferOpen } from '../supabase/functions/_shared/launch-offer.ts';
 import { LEGAL, POLICY_CHOICES, SUPPORT_EMAIL, businessColumns, businessPlans, dollars, facts, familyPlans, listOf, rupees } from './lib/facts.mjs';
 
 const voiceNames = facts.voiceLanguages.map((l) => l.english);
@@ -41,7 +42,8 @@ export const modes = {
     hero: {
       title: 'Every family document, one question away.',
       lead: "Your family's documents, in one place. Just ask.",
-      note: 'Free to start. Works on any phone or computer.',
+      // The launch offer (079) while it is open when the site is built.
+      note: launchOfferOpen() ? `${launchOfferLine()} Works on any phone or computer.` : 'Free to start. Works on any phone or computer.',
     },
     // The onboarding's slides (src/app/onboarding.tsx), and what Home offers next.
     steps: [
@@ -69,7 +71,7 @@ export const modes = {
         { label: 'Share a document', cell: (c) => `${c.shareDays} days` },
         { label: 'Indian languages', cell: (c) => c.languages },
       ],
-      note: `Outside India, Family Plus is ${dollars(p.monthly.usd)} and Family Pro ${dollars(pro.monthly.usd)} a month.`,
+      note: `${launchOfferOpen() ? `${launchOfferLine()} ` : ''}Outside India, Family Plus is ${dollars(p.monthly.usd)} and Family Pro ${dollars(pro.monthly.usd)} a month.`,
     },
     other: { icon: 'briefcase', title: 'Running a business?', text: 'Bills, invoices and licences, for your team.', to: 'business', label: 'See business' },
   },
@@ -80,7 +82,9 @@ export const modes = {
       // The business film's tagline (marketing/video/src/business-screens.js).
       title: 'Every bill, licence and contract, one question away.',
       lead: "Your business's papers, in one place. Just ask.",
-      note: `Free to start. Plans from ${rupees(businessPlans[0].price)} a month + GST.`,
+      note: launchOfferOpen()
+        ? `${launchOfferLine(true)} Plans from ${rupees(businessPlans[0].price)} a month.`
+        : `Free to start. Plans from ${rupees(businessPlans[0].price)} a month.`,
     },
     steps: [
       { icon: 'camera', title: 'Snap or upload', text: 'Bills, invoices and licences, read for you.' },
@@ -108,7 +112,7 @@ export const modes = {
         { label: 'Reminders and 30-day links', cell: (c) => c.reminders },
         { label: 'Indian languages', cell: (c) => c.languages },
       ],
-      note: 'Prices + GST. Paid plans are set up on request.',
+      note: launchOfferOpen() ? `${launchOfferLine(true)} Paid plans are set up on request.` : 'Paid plans are set up on request.',
       cta: { label: 'Ask us', href: askUs },
     },
     other: { icon: 'users', title: 'For your family?', text: 'Passports, policies and certificates, in one place.', to: 'family', label: 'See family' },
@@ -253,7 +257,7 @@ export const terms = {
         ['Free', `${facts.freeQuestions} questions a month each, ${facts.freePersonSpace} of space per person, ${facts.freeMembers} people in a family.`],
         ['Family Plus', `${price(facts.plus)}.`],
         ['Family Pro', `${price(facts.pro)}.`],
-        ['Business plans', `${bizPrices}, plus GST where it applies. Set up on request.`],
+        ['Business plans', `${bizPrices}. Set up on request.`],
         ['How paying works', 'You pay on the website, through Razorpay. Each payment adds a month or a year, from the end of the time already paid for. The Android app takes no payments.'],
         ['Nothing renews by itself', 'We never charge you without you paying. A plan ends when its time runs out.'],
         ['Refunds', POLICY_CHOICES.refundsPage ? `Within ${refundDays} days of a payment. See asklocker.com/refunds.` : null],
@@ -382,7 +386,7 @@ export const faq = [
   { q: 'What is AskLocker?', a: about },
   {
     q: 'How much does it cost?',
-    a: `Free to start. Family Plus is ${rupees(p.monthly.inr)} a month and Family Pro ${rupees(pro.monthly.inr)}, or ${rupees(p.yearly.inr)} and ${rupees(pro.yearly.inr)} a year. Business plans start at ${rupees(businessPlans[0].price)} a month + GST.`,
+    a: `Free to start. Family Plus is ${rupees(p.monthly.inr)} a month and Family Pro ${rupees(pro.monthly.inr)}, or ${rupees(p.yearly.inr)} and ${rupees(pro.yearly.inr)} a year. Business plans start at ${rupees(businessPlans[0].price)} a month.`,
   },
   { q: 'What can I add?', a: `Photos, PDFs, and Excel or CSV files, up to ${facts.maxFileMb} MB each.` },
   { q: 'Which languages does it speak?', a: `Ask aloud and hear answers in ${listOf(voiceNames)}.` },

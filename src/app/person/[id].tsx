@@ -20,6 +20,7 @@ import {
   fetchFamilyInvites, cancelInvitation, isMissingMigration, type FamilyTree, type ExpiringDocument, type PendingInvite,
 } from '../../lib/api';
 import type { EmergencyCard } from '../../lib/emergency';
+import { emergencyCardsHere } from '../../lib/emergency-here';
 import type { FamilyDocumentRow } from '../../lib/database.types';
 import { longDate, expiryPhrase, ageInYears } from '../../lib/dates';
 import {
@@ -79,7 +80,7 @@ export default function PersonScreen() {
     fetchExpiringDocuments(currentFamily.id)
       .then((e) => { if (!cancelled) setExpiring(e.filter((x) => x.memberId === id)); })
       .catch(() => undefined);
-    fetchEmergencyCard(currentFamily.id, id)
+    if (emergencyCardsHere) fetchEmergencyCard(currentFamily.id, id)
       .then((c) => { if (!cancelled) setCard(c); })
       .catch((err) => { if (!cancelled) setCard(isMissingMigration(err) ? 'off' : null); });
     fetchFamilyInvites(currentFamily.id)
@@ -235,7 +236,8 @@ export default function PersonScreen() {
               )}
             </Card>
 
-            <Card>
+            {/* Not in the Android app's first release (emergency-here.ts). */}
+            {emergencyCardsHere && <Card>
               <CardTitle icon="plus-square">Emergency card</CardTitle>
               {card === undefined ? (
                 <ActivityIndicator color={color.primary} />
@@ -271,7 +273,7 @@ export default function PersonScreen() {
                   )}
                 </>
               )}
-            </Card>
+            </Card>}
 
             {close.length > 0 && (
               <Card>

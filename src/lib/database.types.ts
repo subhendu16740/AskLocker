@@ -1876,6 +1876,9 @@ export type Database = {
       // 078: keys in the person's Google account, and a vault's key at invitation (hand-written)
       save_account_key_unlock: { Args: { p_server_part: string; p_sealed_identity: string }; Returns: undefined }
       remove_account_key_unlock: { Args: never; Returns: undefined }
+      // 079: the launch offer (hand-written)
+      launch_offer_status: { Args: never; Returns: Json }
+      start_launch_trial: { Args: { p_family_id: string }; Returns: Json }
       vault_invite_key_status: { Args: { p_family_id: string }; Returns: Json }
       grant_invite_key: {
         Args: { p_family_id: string; p_version: number; p_member: string; p_identity_version: number; p_grant: string }

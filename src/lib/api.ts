@@ -1956,6 +1956,52 @@ export async function fetchQuestionStatus(): Promise<QuestionAllowance | null> {
   return parseAllowance(data);
 }
 
+// ─── The launch offer (079) ─────────────────────────────────────
+
+export interface LaunchOfferStatus {
+  /** The offer is still open. */
+  open: boolean;
+  /** This person has had their free month (in any vault). */
+  used: boolean;
+  /** The vault it went to, and when it ends. */
+  familyId: string | null;
+  trialEndsAt: string | null;
+}
+
+/** The offer, and whether this person has had theirs; null before 079 or offline. */
+export async function fetchLaunchOffer(): Promise<LaunchOfferStatus | null> {
+  const { data, error } = await supabase.rpc('launch_offer_status');
+  if (error || !data || typeof data !== 'object') return null;
+  const d = data as Record<string, unknown>;
+  return {
+    open: d.open === true,
+    used: d.used === true,
+    familyId: typeof d.family_id === 'string' ? d.family_id : null,
+    trialEndsAt: typeof d.trial_ends_at === 'string' ? d.trial_ends_at : null,
+  };
+}
+
+export type LaunchTrialResult =
+  | { started: true; plan: string; endsAt: string }
+  | { started: false; reason: 'closed' | 'not_admin' | 'has_plan' | 'used' | 'unavailable' };
+
+/**
+ * Starts this person's free month on a vault they are an admin of (079). The
+ * server decides: once per person, once per vault, only while the offer is
+ * open. `unavailable` before 079, or when it could not be asked.
+ */
+export async function startLaunchTrial(familyId: string): Promise<LaunchTrialResult> {
+  const { data, error } = await supabase.rpc('start_launch_trial', { p_family_id: familyId });
+  if (error || !data || typeof data !== 'object') return { started: false, reason: 'unavailable' };
+  const d = data as Record<string, unknown>;
+  if (d.started === true) return { started: true, plan: String(d.plan ?? ''), endsAt: String(d.ends_at ?? '') };
+  const reason = d.reason;
+  return {
+    started: false,
+    reason: reason === 'closed' || reason === 'not_admin' || reason === 'has_plan' || reason === 'used' ? reason : 'unavailable',
+  };
+}
+
 /**
  * The family's storage is full, in words the person can act on; or, with
  * `person`, the vault has room but this person on Free has added all they

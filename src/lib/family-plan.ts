@@ -68,6 +68,11 @@ async function readPlan(familyId: string, force: boolean): Promise<KnownPlan> {
   }
 }
 
+/** Forget what is known of a vault's plan, so the next screen asks again (a trial just started, 079). */
+export function forgetFamilyPlan(familyId: string) {
+  known.delete(familyId);
+}
+
 /**
  * Whether Family Plus can be bought here (044): the payments function's
  * answer, asked once per session. Null until it answers.

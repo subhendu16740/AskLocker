@@ -31,7 +31,7 @@ export const BIZ = {
   // The closing card. Leave url empty to show no address.
   tagline: 'Every bill, licence and contract. One question away.',
   cta: 'Start your business vault',
-  ctaNote: 'Free to start · Plans from ₹499 a month + GST',
+  ctaNote: 'Free to start · Plans from ₹499 a month',
   url: 'asklocker.com',
 };
 
@@ -456,7 +456,7 @@ export function textBlocks(short) {
       ${row('Renewals and bills due', [false, true, true, true])}
       ${row('Money in and out', [false, false, true, true])}
     </tbody></table>`,
-    'Prices before GST. A year costs about ten months. Paid plans are set up on request.')}
+    'A year costs about ten months. Paid plans are set up on request.')}
   ${brand('endcard', BIZ.tagline, { badge: 'for Business', cta: BIZ.cta, ctaNote: BIZ.ctaNote, url: BIZ.url, end: true })}`;
 }
 

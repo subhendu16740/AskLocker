@@ -75,7 +75,7 @@ export function llmsTxt({ videos }) {
     `> ${about}`,
     '',
     `- Website and app: ${SITE_URL} (works in the browser on any phone or computer; no store apps yet)`,
-    `- Price: free to start. Family Plus ${rupees(familyPlans[1].price.inr)} a month, Family Pro ${rupees(familyPlans[2].price.inr)} a month; business plans from ${rupees(businessPlans[0].price)} a month + GST`,
+    `- Price: free to start. Family Plus ${rupees(familyPlans[1].price.inr)} a month, Family Pro ${rupees(familyPlans[2].price.inr)} a month; business plans from ${rupees(businessPlans[0].price)} a month`,
     `- Contact: ${SUPPORT_EMAIL}`,
     '',
     '## Pages',
