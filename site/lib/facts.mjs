@@ -133,7 +133,7 @@ export const familyPlans = [
   },
 ];
 
-/** A business's plans, before GST, set up on request (051). */
+/** A business's plans, set up on request (051). No GST is charged while AskLocker is not GST-registered. */
 export const businessPlans = [
   { id: 'business_plus', name: 'Plus', ...L.business.business_plus, price: BUSINESS_PRICE.business_plus, yearly: BUSINESS_YEAR_PRICE.business_plus },
   { id: 'business_pro', name: 'Pro', ...L.business.business_pro, price: BUSINESS_PRICE.business_pro, yearly: BUSINESS_YEAR_PRICE.business_pro },
@@ -161,7 +161,7 @@ export function listOf(items) {
 
 /**
  * A business's plans as the app's Plans page shows them (src/app/plus.tsx,
- * businessRows()): Free beside Plus, Pro and Enterprise. Prices before GST.
+ * businessRows()): Free beside Plus, Pro and Enterprise.
  */
 const shared = (b) => (b.questions == null ? 'No limit' : `${grouped(b.questions, false)} ${b.questionsShared ? 'shared' : 'per person'}`);
 export const businessColumns = [

@@ -801,11 +801,11 @@ await test('plans: every limit is finite, and a full vault says why and what to 
     const ratio = PRO_PRICE.monthly[c] / PLUS_PRICE.monthly[c];
     assert.ok(Math.abs(ratio - 2) < 0.05, `${c}: Pro is about twice Plus a month (${ratio})`);
   }
-  // Business prices before GST (066): a year about ten months.
+  // Business prices, the whole price: no GST while not GST-registered (066): a year about ten months.
   assert.deepEqual(BUSINESS_PRICE, { business_plus: 499, business_pro: 999, business_enterprise: 3999 });
   assert.deepEqual(BUSINESS_YEAR_PRICE, { business_plus: 4999, business_pro: 9999, business_enterprise: 39999 });
-  assert.equal(businessPrice('business_pro'), '₹999 a month + GST');
-  assert.equal(businessYearPrice('business_enterprise'), '₹39,999 a year + GST');
+  assert.equal(businessPrice('business_pro'), '₹999 a month');
+  assert.equal(businessYearPrice('business_enterprise'), '₹39,999 a year');
   assert.equal(businessAmount('business_plus', 'yearly'), '₹4,999');
   // Reading documents in Indian languages: every paid plan, Plus and up (067).
   assert.ok(plansHaveIndianLanguages(['free', 'plus']));
@@ -1286,10 +1286,10 @@ await test('business plans: Plus, Pro and Enterprise, their prices and words, an
   assert.deepEqual(BUSINESS_PRICE, { business_plus: 499, business_pro: 999, business_enterprise: 3999 });
   assert.equal(businessAmount('business_plus'), '₹499');
   assert.equal(businessAmount('business_enterprise'), '₹3,999');
-  assert.equal(businessPrice('business_pro'), '₹999 a month + GST');
-  assert.equal(businessYearPrice('business_plus'), '₹4,999 a year + GST', 'a year is about ten months');
-  assert.equal(businessYearPrice('business_pro'), '₹9,999 a year + GST');
-  assert.equal(businessYearPrice('business_enterprise'), '₹39,999 a year + GST');
+  assert.equal(businessPrice('business_pro'), '₹999 a month');
+  assert.equal(businessYearPrice('business_plus'), '₹4,999 a year', 'a year is about ten months');
+  assert.equal(businessYearPrice('business_pro'), '₹9,999 a year');
+  assert.equal(businessYearPrice('business_enterprise'), '₹39,999 a year');
   for (const p of BUSINESS_PLANS) assert.ok(BUSINESS_YEAR_PRICE[p] < 12 * BUSINESS_PRICE[p], `${p}: a year costs less than twelve months`);
   assert.equal(planLabel('business_plus'), 'Plus');
   assert.equal(planLabel('business_pro'), 'Pro');

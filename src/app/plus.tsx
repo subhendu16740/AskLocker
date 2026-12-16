@@ -11,7 +11,7 @@
 // Google Play's rules): the plans, what this vault has used, nothing to buy.
 //
 // A business (051) sees its own plans instead — Plus, Pro and Enterprise,
-// side by side with their prices before GST — and is never offered Family
+// side by side with their prices — and is never offered Family
 // Plus: its plans are set up with us (ask in Settings › Feedback), not
 // bought here. Nothing is ever removed from a business.
 //
@@ -693,7 +693,7 @@ function BusinessPlans() {
                 key={p}
                 style={[styles.heroCell, styles.heroCellTight]}
                 accessible
-                accessibilityLabel={`${businessPlanName(p)}, ${limits.business[p].members} people${sellsInApp ? `, ${businessAmount(p)} a month plus GST` : ''}`}
+                accessibilityLabel={`${businessPlanName(p)}, ${limits.business[p].members} people${sellsInApp ? `, ${businessAmount(p)} a month` : ''}`}
               >
                 <Text style={styles.heroCellLabel}>{businessPlanName(p)}</Text>
                 {sellsInApp && <Text style={styles.heroAmountTight}>{businessAmount(p)}</Text>}
@@ -701,7 +701,7 @@ function BusinessPlans() {
               </View>
             ))}
           </View>
-          {sellsInApp && <Text style={styles.heroNote}>A month, plus GST. A year saves about 2 months.</Text>}
+          {sellsInApp && <Text style={styles.heroNote}>A month. A year saves about 2 months.</Text>}
         </LinearGradient>
 
         {onPlan ? (
@@ -758,7 +758,7 @@ function BusinessPlans() {
           {sellsInApp && <View
             style={[styles.row, styles.priceRow]}
             accessible
-            accessibilityLabel={`Price, plus GST: Free nothing, ${PAID.map((p) => `${businessPlanName(p)} ${businessAmount(p)} a month or ${businessAmount(p, 'yearly')} a year`).join(', ')}.`}
+            accessibilityLabel={`Price: Free nothing, ${PAID.map((p) => `${businessPlanName(p)} ${businessAmount(p)} a month or ${businessAmount(p, 'yearly')} a year`).join(', ')}.`}
           >
             <Text style={[styles.label, styles.priceLabel]}>Price</Text>
             <View style={[styles.value, styles.valueBiz]}>

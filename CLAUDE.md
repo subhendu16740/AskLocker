@@ -2246,6 +2246,13 @@ where it does not.
   heaviest: lower it to 200 questions then. Supabase Pro (about ₹2,400 a
   month) is paid for by about 28 Plus families, or 6 on Business Plus, at
   normal use.
+- **No GST is charged or shown** (16 December 2026): the owner is not
+  GST-registered, so nobody may charge it, and a business's price is the
+  whole price ("₹499 a month", `businessPrice()`), on the site, the Plans
+  page and in `llms.txt`. The business film still says "+ GST" until it is
+  rendered again (`marketing/video/src/business-screens.js` is fixed).
+  On registering, add "+ GST" back to the business prices and work out the
+  family prices as above.
 - **A question counts when it is asked** (rag-search, 067), typed or spoken,
   found or not: the search and the judge have spent their tokens either
   way. It is given back only when the AI service failed (a degraded answer,
