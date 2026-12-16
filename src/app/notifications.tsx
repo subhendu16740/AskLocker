@@ -26,6 +26,8 @@ const typeConfig: Record<string, { icon: string; bg: string; color: string }> = 
   share: { icon: 'link', bg: '#EFF6FF', color: '#2563EB' },
   // "Verma Family has Family Plus" — migration 038; opens Settings › Storage.
   plan: { icon: 'star', bg: '#FEF3C7', color: '#B45309' },
+  // "Your free month of Family Plus ends on 15 January" — migration 079; opens Plans.
+  trial: { icon: 'star', bg: '#FEF3C7', color: '#B45309' },
   system: { icon: 'info', bg: '#F3F4F6', color: '#6B7280' },
 };
 
@@ -79,7 +81,7 @@ export default function NotificationsScreen() {
     // so a tap that opens something opens it in the notification's own. (A
     // family the person has since left falls back to their default, as any
     // stale choice does.)
-    const opens = !!notif.document_ref || notif.type === 'member' || notif.type === 'birthday' || notif.type === 'plan' || notif.type === 'note';
+    const opens = !!notif.document_ref || notif.type === 'member' || notif.type === 'birthday' || notif.type === 'plan' || notif.type === 'trial' || notif.type === 'note';
     if (opens && notif.family_id && notif.family_id !== currentFamily?.id) {
       switchFamily(notif.family_id);
     }
@@ -93,6 +95,8 @@ export default function NotificationsScreen() {
       router.push('/family-tree' as any);
     } else if (notif.type === 'plan') {
       router.push('/settings/storage' as any);
+    } else if (notif.type === 'trial') {
+      router.push('/plus' as any);
     } else if (notif.type === 'note') {
       // A reminder on one of your notes (056), in its business.
       router.push('/notes' as any);

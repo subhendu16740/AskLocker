@@ -40,6 +40,7 @@ import {
   type BusinessPlan, type BusinessPlanLimits, type FamilyPlan, type PersonRoom, type PlanLimits, type PlanName, type QuestionAllowance,
 } from '../lib/plans';
 import { longDate } from '../lib/dates';
+import { LaunchOfferCard } from '../components/launch-offer-card';
 import { ScreenHeader } from '../components/screen-header';
 import { TwelveMonthsPrice } from '../components/plus-price';
 import { Card, Muted, screenStyles } from '../components/settings-ui';
@@ -236,6 +237,9 @@ function FamilyPlus() {
             <Text style={styles.broughtText}>{broughtBy.text(familyPlanName(broughtPlan))}</Text>
           </View>
         )}
+
+        {/* The launch offer (079): a free first month, for a vault that has never had a plan */}
+        <LaunchOfferCard where="plans" />
 
         <LinearGradient colors={['#2A3D66', '#4A6491']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
           <Text style={styles.heroTag}>★ Family Plus and Pro</Text>
@@ -683,6 +687,8 @@ function BusinessPlans() {
             <Text style={[styles.broughtText, { color: biz.primary }]}>{broughtBy.text}</Text>
           </View>
         )}
+
+        <LaunchOfferCard where="plans" />
 
         <LinearGradient colors={BUSINESS_THEME.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
           <Text style={[styles.heroTag, styles.heroTagBiz]}>★ Plans for your business</Text>

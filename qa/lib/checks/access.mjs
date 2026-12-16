@@ -354,6 +354,17 @@ const e2eFixJudge = (expect) => (outcome) => (missingTable(outcome.error) || ['P
 const accountKeyJudge = (expect) => (outcome) => (missingTable(outcome.error) || ['PGRST202'].includes(String(outcome.error?.code))
   ? ['skipped', 'migration 078 is not applied to DEV yet']
   : judge(expect, outcome));
+// The launch offer (079): only a vault's admin starts its free month, and the
+// record of who has had one is the server's. Skipped until 079. Never asked
+// as QA Vault A's own admin: that would give it Plus.
+const launchJudge = (expect) => (outcome) => (missingTable(outcome.error) || ['PGRST202'].includes(String(outcome.error?.code))
+  ? ['skipped', 'migration 079 is not applied to DEV yet']
+  : judge(expect, outcome));
+const launchNotStarted = (o) => (missingTable(o.error) || ['PGRST202'].includes(String(o.error?.code))
+  ? ['skipped', 'migration 079 is not applied to DEV yet']
+  : o.error
+    ? judge('refused', o)
+    : o.data?.started === false ? ['pass', `not started (${o.data.reason})`] : ['fail', `STARTED: ${JSON.stringify(o.data)}`]);
 // Someone else's device request: nothing to answer, whatever the reason.
 const noOtherRequest = (o) => (o.error
   ? (refusedByAuth(o.error) || ['request_gone'].includes(String(o.error?.hint ?? '')) ? ['pass', short(o.error)] : ['fail', `stopped for another reason (${short(o.error)}) — update this probe`])
@@ -1385,6 +1396,14 @@ export async function runAccessChecks(cfg, { a, b, anon, vaultA, vaultB, docsA }
     ['B', 'write a vault key grant directly', lockedJudge('refused'), () => b.client.from('vault_key_grants').insert({ family_id: A.family, version: 1, user_id: b.user.id, identity_version: 1, key_grant: 'g1.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.BBBBBBBBBBBBBBBBBBBBBB.e1.CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC' })],
     ['B', 'turn locked vaults on or off (server-only)', lockedJudge('refused'), () => b.client.from('e2e_config').update({ locking_allowed: true }).eq('only_row', true).select('only_row')],
     ['B', 'ask whether this project allows locking (server-only)', lockedJudge('refused'), rpc(b, 'e2e_locking_allowed', {})],
+    // 079: the launch offer.
+    ['anon', "start QA Vault A's free month", launchJudge('refused'), rpc(anon, 'start_launch_trial', { p_family_id: A.family })],
+    ['B', "start QA Vault A's free month (not its admin)", launchNotStarted, rpc(b, 'start_launch_trial', { p_family_id: A.family })],
+    ['anon', 'read who has had the launch offer', launchJudge('refused-or-empty'), () => anon.client.from('launch_trials').select('user_id, family_id').limit(5)],
+    ['B', 'read who has had the launch offer', launchJudge('refused-or-empty'), () => b.client.from('launch_trials').select('user_id, family_id').limit(5)],
+    ['B', 'write a launch trial for itself directly', launchJudge('refused'), () => b.client.from('launch_trials').insert({ user_id: b.user.id, family_id: A.family, plan: 'plus', ends_at: new Date(Date.now() + 864e5).toISOString() })],
+    ['B', 'move the launch offer\'s end', launchJudge('refused-or-empty'), () => b.client.from('launch_offer').update({ ends_at: '2099-01-01T00:00:00Z' }).eq('id', true).select('id')],
+    ['B', 'send the trial reminders (server-only)', launchJudge('refused'), rpc(b, 'queue_trial_reminders', {})],
     // 078: the key in a person's Google account, and a vault's key at invitation.
     ['anon', "read anyone's part of a Google-account key", accountKeyJudge('refused-or-empty'), () => anon.client.from('account_key_unlocks').select('user_id, server_part, sealed_identity').limit(5)],
     ['B', "read account A's part of its Google-account key", accountKeyJudge('refused-or-empty'), () => b.client.from('account_key_unlocks').select('server_part, sealed_identity').eq('user_id', A.user)],

@@ -210,7 +210,11 @@ Four things will mislead you if you assume otherwise:
    `auth.uid()`), and a locked vault's key waiting for an invited person,
    `vault_invite_grants`, is read by no client and written only through
    `grant_invite_key()`, by an admin of the vault who holds that key: see
-   [Locked vaults](#locked-vaults--end-to-end-encryption-vault-by-vault-test-builds-only-070-071)).
+   [Locked vaults](#locked-vaults--end-to-end-encryption-vault-by-vault-test-builds-only-070-071);
+   079's launch offer is read by anyone and written by no client, who has
+   had it, `launch_trials`, is the server's, and a free month starts only
+   through `start_launch_trial()`, an admin's, the caller from `auth.uid()`:
+   see [The launch offer](#the-launch-offer--a-free-first-month-until-28-february-2027-079)).
    **A new writable
    column needs its own `GRANT` in a migration.** Nobody joins a family
    without saying yes: only an admin asks a person in, through the
@@ -1050,6 +1054,7 @@ tabs. `(tabs)` is a layout group, so routes are `/home`, `/search`, `/upload`.
 | `family-only.ts` | `useFamilyOnly()`: the family tree, a person's page and emergency cards send a business to Manage team (051) |
 | `drawer-context.tsx` | Profile drawer open/close state |
 | `api.ts` | **All** Supabase queries — documents, search, upload, RAG, notifications, adding and leaving families, invitations, Gmail import, saved chats, share links, deleting your account, plans and storage limits (`fetchStorageStatus`, `fetchPlanLimits`; `uploadDocument` throws `StorageFullError` before a file that does not fit is sent, and `saveChat` `ChatStorageFullError` for a chat, 042), voice chats (`claimVoiceAnswer`, 041; `fetchVoiceStatus`, how many are left, 042), paying for Family Plus (`fetchPaymentsStatus`, whether this project takes payments, asked once a session; `createPlusOrder`, `verifyPlusPayment`, 044), questions this month (`fetchQuestionStatus`; `ragSearch`'s `questions` and `question_limit`, 049), the expiry date found in a new upload (`fetchDocumentExpiry`, for Upload's Plus offer), personal vaults and Ask across vaults (`ensurePersonalVault`; `ragSearch`'s `vaults` option, 046), businesses (`createNewFamily(…, kind)`, `previewBusinessDeletion`, `deleteBusiness`, `fetchUseFor` / `saveUseFor`, 051; `previewBusinessVault`, `makeBusinessVault`, 054; `fetchBusinessOverview`, `setBillPaid`, `fetchNotes`, `addNote`, `updateNote`, `deleteNote`, 056), the agreement (`fetchAgreement`, `recordAgreement`, 062), who owns each vault (`fetchVaultOwners`, 068), and the Settings screens (profile, storage use, expiry dates, feedback) |
+| `components/launch-offer-card.tsx` | The launch offer's card (079), on Home and the Plans page: `startLaunchTrial()`, the words from `_shared/launch-offer.ts` |
 | `overview.ts` | The overview's arithmetic (056), pure: `parseAmount()` ("1,18,000.00"), `formatRupees()` (lakhs and crores), `compactRupees()` for the axis, `monthlyTotals()`, `financialYearTotals()` (since 1 April), `daysFromToday()`, `whenText()` |
 | `document-groups.ts` | What Home's three counts and All documents' three tabs count, in one place: `peopleVault()` (whose people), `categoryGroups()`, `categoryCount()`, `categoryKey()`, the tab names (`DocumentsTab`) |
 | `dates.ts` | `parseDocumentDate()`: expiry dates exactly as ingest stores them (DD/MM/YYYY and kin, YYYY-MM-DD, "19 October 2026") |
@@ -2287,6 +2292,38 @@ where it does not.
   the app shows the new numbers only where the database cannot be asked;
   the database's win. Data and one function body: check the rows by hand
   (the query is in 067's header).
+
+### The launch offer — a free first month, until 28 February 2027 (079)
+
+- **AskLocker launches with paid plans** (the owner, 16 December 2026), and
+  every new account may try one for a month, free, with no card: a family
+  or personal vault gets Family Plus, a business Business Plus. It runs
+  until the end of 28 February 2027, India time (`launch_offer.ends_at`;
+  `_shared/launch-offer.ts` has the same date, which the self-test checks).
+- **How it starts**: right after someone creates a family or a business
+  (`setup-family.tsx`), and from Home's card or the Plans page on a vault
+  they are an admin of that is on Free (`launch-offer-card.tsx`), through
+  `start_launch_trial()`. The server keeps the rules: once per person
+  (`launch_trials`, keyed on the person), never for a vault that has had a
+  plan row or a payment, only an admin, only while the offer is open. It
+  answers a reason (`closed`, `not_admin`, `has_plan`, `used`), never
+  raises one.
+- **The trial is an ordinary plan row** (`set_family_plan(…, 'trial',
+  'launch', plan)`), so every limit, star and screen treats it as the plan
+  it is. A business's ends back on Free with everything kept (051). A
+  family's ends like any Family Plus (040): it keeps what fits in Free's
+  space, with the usual warnings before anything above it is removed.
+- **Seven days before the end** every member is told once
+  (`queue_trial_reminders()`, pg_cron at four past every hour, type
+  `trial`, which opens Plans), with no price in the words: the Android app
+  may not point anyone to pay.
+- **The site** says the offer (`launchOfferLine()`) in the hero and pricing
+  notes while it is open when the site is built; the first build after 28
+  February drops it.
+- **To end it sooner or later**, change `launch_offer.ends_at` on both
+  projects, and `_shared/launch-offer.ts` in the same change.
+- **Usage counts**: `launch_trial_started`, the kind and where.
+- Before 079 the card does not show and creating a vault starts nothing.
 
 ### Limits against abuse — one account cannot use up what everyone shares (050)
 
