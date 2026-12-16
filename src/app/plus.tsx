@@ -11,7 +11,7 @@
 // Google Play's rules): the plans, what this vault has used, nothing to buy.
 //
 // A business (051) sees its own plans instead — Plus, Pro and Enterprise,
-// side by side with their prices before GST — and is never offered Family
+// side by side with their prices — and is never offered Family
 // Plus: its plans are set up with us (ask in Settings › Feedback), not
 // bought here. Nothing is ever removed from a business.
 //
@@ -40,6 +40,7 @@ import {
   type BusinessPlan, type BusinessPlanLimits, type FamilyPlan, type PersonRoom, type PlanLimits, type PlanName, type QuestionAllowance,
 } from '../lib/plans';
 import { longDate } from '../lib/dates';
+import { LaunchOfferCard } from '../components/launch-offer-card';
 import { ScreenHeader } from '../components/screen-header';
 import { TwelveMonthsPrice } from '../components/plus-price';
 import { Card, Muted, screenStyles } from '../components/settings-ui';
@@ -236,6 +237,9 @@ function FamilyPlus() {
             <Text style={styles.broughtText}>{broughtBy.text(familyPlanName(broughtPlan))}</Text>
           </View>
         )}
+
+        {/* The launch offer (079): a free first month, for a vault that has never had a plan */}
+        <LaunchOfferCard where="plans" />
 
         <LinearGradient colors={['#2A3D66', '#4A6491']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
           <Text style={styles.heroTag}>★ Family Plus and Pro</Text>
@@ -684,6 +688,8 @@ function BusinessPlans() {
           </View>
         )}
 
+        <LaunchOfferCard where="plans" />
+
         <LinearGradient colors={BUSINESS_THEME.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
           <Text style={[styles.heroTag, styles.heroTagBiz]}>★ Plans for your business</Text>
           <Text style={styles.heroTitle}>More space and more help for your team</Text>
@@ -693,7 +699,7 @@ function BusinessPlans() {
                 key={p}
                 style={[styles.heroCell, styles.heroCellTight]}
                 accessible
-                accessibilityLabel={`${businessPlanName(p)}, ${limits.business[p].members} people${sellsInApp ? `, ${businessAmount(p)} a month plus GST` : ''}`}
+                accessibilityLabel={`${businessPlanName(p)}, ${limits.business[p].members} people${sellsInApp ? `, ${businessAmount(p)} a month` : ''}`}
               >
                 <Text style={styles.heroCellLabel}>{businessPlanName(p)}</Text>
                 {sellsInApp && <Text style={styles.heroAmountTight}>{businessAmount(p)}</Text>}
@@ -701,7 +707,7 @@ function BusinessPlans() {
               </View>
             ))}
           </View>
-          {sellsInApp && <Text style={styles.heroNote}>A month, plus GST. A year saves about 2 months.</Text>}
+          {sellsInApp && <Text style={styles.heroNote}>A month. A year saves about 2 months.</Text>}
         </LinearGradient>
 
         {onPlan ? (
@@ -758,7 +764,7 @@ function BusinessPlans() {
           {sellsInApp && <View
             style={[styles.row, styles.priceRow]}
             accessible
-            accessibilityLabel={`Price, plus GST: Free nothing, ${PAID.map((p) => `${businessPlanName(p)} ${businessAmount(p)} a month or ${businessAmount(p, 'yearly')} a year`).join(', ')}.`}
+            accessibilityLabel={`Price: Free nothing, ${PAID.map((p) => `${businessPlanName(p)} ${businessAmount(p)} a month or ${businessAmount(p, 'yearly')} a year`).join(', ')}.`}
           >
             <Text style={[styles.label, styles.priceLabel]}>Price</Text>
             <View style={[styles.value, styles.valueBiz]}>

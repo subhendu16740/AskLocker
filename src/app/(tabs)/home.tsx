@@ -17,6 +17,7 @@ import { usePreferences } from '../../lib/preferences';
 import { useModeOnPlus } from '../../lib/family-plan';
 import { PlusStar } from '../../components/screen-header';
 import { InvitationCards } from '../../components/invitation-cards';
+import { LaunchOfferCard } from '../../components/launch-offer-card';
 import { LockOffer } from '../../components/lock-offer';
 import { LockedVaultNotices } from '../../components/locked-vault-notices';
 import { UseForOffer } from '../../components/use-for-offer';
@@ -242,6 +243,9 @@ export default function HomeScreen() {
 
         {/* What they will use AskLocker for, asked once of someone new (051) */}
         <UseForOffer style={styles.invites} />
+
+        {/* The launch offer (079): a free first month of Plus, until 28 February 2027 */}
+        <LaunchOfferCard style={styles.invites} />
 
         {/* The fingerprint or face lock, offered once where the device can check one */}
         <LockOffer style={styles.invites} />

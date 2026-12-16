@@ -37,7 +37,8 @@
 // renew or delete documents; then the newest documents above it are removed.
 //
 // Business vaults (051) have plans of their own, never Family Plus, given by
-// hand for now (billed by us, GST on top):
+// hand for now (billed by us; no GST is charged while AskLocker is not
+// GST-registered, so a price is the whole price):
 //
 //   Free         2 people, 200 MB (100 MB each), 20 questions each a month
 //   Plus         5 people,  20 GB, 1,000 questions a month — ₹499 a month
@@ -333,8 +334,8 @@ export function freeVaultsText(limits: Pick<PlanLimits, 'familiesPerPerson' | 'b
 }
 
 /**
- * What a business pays a month for each plan, in rupees, before GST (051;
- * 066's prices). Billed by hand for now, so shown, never charged by the app.
+ * What a business pays a month for each plan, in rupees, the whole price
+ * (051; 066's prices; no GST while AskLocker is not GST-registered). Billed by hand for now, so shown, never charged by the app.
  */
 export const BUSINESS_PRICE: Record<BusinessPlan, number> = {
   business_plus: 499,
@@ -354,14 +355,14 @@ export function businessAmount(plan: BusinessPlan, period: PricePeriod = 'monthl
   return formatMoney('inr', period === 'yearly' ? BUSINESS_YEAR_PRICE[plan] : BUSINESS_PRICE[plan]);
 }
 
-/** "₹999 a month + GST". */
+/** "₹999 a month". */
 export function businessPrice(plan: BusinessPlan): string {
-  return `${businessAmount(plan)} a month + GST`;
+  return `${businessAmount(plan)} a month`;
 }
 
-/** "₹9,999 a year + GST". */
+/** "₹9,999 a year". */
 export function businessYearPrice(plan: BusinessPlan): string {
-  return `${businessAmount(plan, 'yearly')} a year + GST`;
+  return `${businessAmount(plan, 'yearly')} a year`;
 }
 
 /** The business plan above this one, if any: Free → Plus → Pro → Enterprise. */

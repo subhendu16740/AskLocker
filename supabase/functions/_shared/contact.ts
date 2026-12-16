@@ -31,7 +31,7 @@ export const CONTACT_TOPICS: Record<ContactStream, ContactTopic[]> = {
   ],
   business: [
     { id: 'demo', label: 'A demo', hint: 'See it with your own papers', icon: 'monitor' },
-    { id: 'plans', label: 'Business plans', hint: 'Prices and GST invoices', icon: 'credit-card' },
+    { id: 'plans', label: 'Business plans', hint: 'Prices and invoices', icon: 'credit-card' },
     { id: 'team', label: 'My team', hint: 'Adding people, who sees what', icon: 'users' },
     { id: 'records', label: 'Bills and records', hint: 'Invoices, Excel, renewals', icon: 'bar-chart-2' },
     { id: 'move', label: 'Moving from a family vault', hint: 'Making it a business', icon: 'refresh-cw' },

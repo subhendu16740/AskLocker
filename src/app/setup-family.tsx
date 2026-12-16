@@ -10,12 +10,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeyboardSafe } from '../components/keyboard-safe';
 import { useAuth } from '../lib/auth';
 import { useFamily } from '../lib/family-context';
-import { createNewFamily, fetchPlanLimits } from '../lib/api';
+import { createNewFamily, fetchPlanLimits, startLaunchTrial } from '../lib/api';
 import { freeVaultsText } from '../lib/plans';
 import { BackButton } from '../components/back-button';
 import { color, radius, size, space, type } from '../constants/design';
 import { track } from '../lib/analytics';
-import { useOnPlus } from '../lib/family-plan';
+import { forgetFamilyPlan, forgetOnPlus, useOnPlus } from '../lib/family-plan';
 import { vaultTheme } from '../lib/vault-theme';
 import { isPersonalVault } from '../lib/vaults';
 
@@ -102,6 +102,15 @@ export default function SetupFamilyScreen() {
     try {
       const familyId = await createNewFamily(user.id, familyName.trim(), undefined, undefined, kind);
       track('family_created', { kind });
+      // The launch offer (079): a person's first vault gets its first month of
+      // Plus free. The server decides (once per person, while the offer is
+      // open); nothing waits on it, and a refusal says nothing.
+      const trial = await startLaunchTrial(familyId).catch(() => null);
+      if (trial?.started) {
+        forgetFamilyPlan(familyId);
+        forgetOnPlus();
+        track('launch_trial_started', { kind, where: 'created' });
+      }
       // A vault of the other kind than the one they chose first: they use
       // both now, so the menu gets the Family | Business switch.
       if (usesChosen && kind !== uses.primary && !uses.both) setUses({ primary: uses.primary, both: true }).catch(() => {});
