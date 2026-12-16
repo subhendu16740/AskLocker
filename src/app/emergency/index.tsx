@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../lib/auth';
 import { useFamily } from '../../lib/family-context';
 import { useFamilyOnly } from '../../lib/family-only';
+import { useEmergencyCardsHere } from '../../lib/emergency-here';
 import { vaultName } from '../../lib/vaults';
 import { fetchFamilyTree, fetchEmergencyCards, isMissingMigration, type FamilyTree } from '../../lib/api';
 import type { EmergencyCard } from '../../lib/emergency';
@@ -25,6 +26,7 @@ import { color, radius, shadow, size, space, type } from '../../constants/design
 
 export default function EmergencyCardsScreen() {
   useFamilyOnly();
+  useEmergencyCardsHere();
   const { user } = useAuth();
   const { currentFamily } = useFamily();
   const [tree, setTree] = useState<FamilyTree | null>(null);

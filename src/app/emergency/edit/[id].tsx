@@ -13,6 +13,7 @@ import { KeyboardSafe } from '../../../components/keyboard-safe';
 import { useAuth } from '../../../lib/auth';
 import { useFamily } from '../../../lib/family-context';
 import { useFamilyOnly } from '../../../lib/family-only';
+import { useEmergencyCardsHere } from '../../../lib/emergency-here';
 import {
   fetchFamilyTree, fetchEmergencyCard, saveEmergencyCard, isMissingMigration, type FamilyPerson,
 } from '../../../lib/api';
@@ -33,6 +34,7 @@ const blankContact = (): ContactDraft => ({ name: '', relation: '', phone: '' })
 
 export default function EditEmergencyCardScreen() {
   useFamilyOnly();
+  useEmergencyCardsHere();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
   const { currentFamily, membership } = useFamily();

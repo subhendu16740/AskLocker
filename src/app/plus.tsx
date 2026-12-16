@@ -41,6 +41,7 @@ import {
 } from '../lib/plans';
 import { longDate } from '../lib/dates';
 import { LaunchOfferCard } from '../components/launch-offer-card';
+import { emergencyCardsHere } from '../lib/emergency-here';
 import { ScreenHeader } from '../components/screen-header';
 import { TwelveMonthsPrice } from '../components/plus-price';
 import { Card, Muted, screenStyles } from '../components/settings-ui';
@@ -447,7 +448,7 @@ function FamilyPlus() {
         </Card>
 
         <Muted>
-          {'A plan covers the vault you pay for. Family tree and emergency cards are free on every plan.'}
+          {`A plan covers the vault you pay for. ${emergencyCardsHere ? 'Family tree and emergency cards are' : 'The family tree is'} free on every plan.`}
           {`\nIf a paid plan ends and a vault is over its free space, the newest documents over it are removed after ${limits.graceDays} days.`}
         </Muted>
       </ScrollView>
