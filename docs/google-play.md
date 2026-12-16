@@ -1,7 +1,8 @@
 # Google Play: AskLocker's listing, and the forms Play Console asks for
 
 What to type into Play Console for the Android app (`com.asklocker.app`), worked
-out from the code on 14 November 2026. Keep it true of the app: when what the
+out from the code on 14 November 2026 and brought up to date on 16 December
+2026 (voice in the app, emergency cards left out, Firebase for notifications). Keep it true of the app: when what the
 app collects, sends or offers changes, change this file and the privacy policy
 (`policy` in `site/content.mjs`) together, then update the forms in Play
 Console. The copy follows CLAUDE.md's rules: plain words, no "secure", "safe",
@@ -36,12 +37,11 @@ Add a passport, an insurance policy, a bill or a certificate with your camera, f
 • When does Mom's passport expire?
 • What's the sum insured on our health policy?
 • Which bank is my FD with?
-Each answer shows the document it came from, so you can check it.
+Each answer shows the document it came from, so you can check it. Type your question, or ask it out loud.
 
 Made for families
 • A family vault that everyone in your family can open, and a personal vault that's yours alone.
 • A family tree, so "my mother's passport" finds the right document.
-• Emergency cards: blood group, allergies, medicines and who to call.
 • A reminder before a passport, licence or policy runs out.
 
 For small businesses too
@@ -56,12 +56,13 @@ Good to know
 • Sign in with Google. The same account works on asklocker.com.
 ```
 
-Left out on purpose, until the Android app does them: asking by voice (the
-microphone needs `expo-speech-recognition` in the phone app; answers read
-aloud already work), making share links (web only), reading photos in Indian
-languages (the Android app reads photos in English only), Gmail import (web
-only), and every plan and price (the app takes no payments). Add a line when
-the app gains one.
+Left out on purpose, until the Android app does them: emergency cards (a
+health feature, which Google wants from an organisation's developer account:
+`src/lib/emergency-here.ts`), making share links (web only), reading photos
+in Indian languages (the Android app reads photos in English only), Gmail
+import (web only), and every plan and price (the app takes no payments until
+Google Play Billing is built; then the listing may name the plans). Add a
+line when the app gains one.
 
 ### Screenshots (phone: 2 to 8, PNG or JPEG, 9:16, each side 320 to 3,840 px)
 
@@ -75,7 +76,7 @@ build shows the DEV badge, so not from one. In this order:
 3. Upload, showing Scan, Gallery and Browse Files, and "Where should this go?".
 4. A document's page with its expiry date.
 5. The family tree.
-6. An emergency card (fictional details).
+6. Ask by voice: the big microphone, listening.
 7. Notifications, with an expiry reminder.
 8. Optional: Settings › Your vaults, with a family and a business.
 
@@ -91,7 +92,7 @@ build shows the DEV badge, so not from one. In this order:
 | News app | No |
 | Government app | No |
 | Financial features | None (the app holds documents; it gives no loans, payments or financial advice) |
-| Health apps | The app keeps an emergency card per person (blood group, allergies, conditions, medicines, doctor). Declare the closest option Play lists for personal health or medical records, and that the app does not diagnose or treat anything. Owner to check the options on the form |
+| Health apps | None: the app has no health features. Emergency cards are left out of the Android app (`src/lib/emergency-here.ts`); if they come back, this form changes, and Google wants an organisation account |
 | Data safety | See below |
 | Account deletion | Web link: https://asklocker.com/privacy#your-choices (it says how: Settings › Security › Delete account in the app, asklocker.com/settings/delete-account, or by email). In the app: Settings › Security › Delete account |
 
@@ -123,15 +124,16 @@ independent security review.
 | Personal info › Email address | Yes | Required (from Google) | App functionality, Account management |
 | Personal info › User IDs | Yes (the account's id) | Required | App functionality, Account management |
 | Personal info › Phone number | Yes | Optional (Settings › Profile) | App functionality |
-| Health and fitness › Health info | Yes (emergency cards) | Optional | App functionality |
 | Photos and videos › Photos | Yes (photos added as documents) | Optional | App functionality |
 | Files and docs | Yes (documents added) | Optional | App functionality |
 | App activity › Other user-generated content | Yes (questions, saved chats, notes, family tree) | Optional | App functionality |
 | App activity › App interactions | Yes (usage counts: screens and buttons, document categories) | Optional (Settings › Privacy › Share app usage) | Analytics |
 | Device or other IDs | Yes (a random number per install for usage counts; a notification token per device) | Optional | Analytics, App functionality |
 
-Not collected by the Android app: location (precise or approximate), contacts,
-calendar, messages (SMS or email), audio, video, web history, other apps,
+Not collected by the Android app: health info (emergency cards are not in it),
+location (precise or approximate), contacts, calendar, messages (SMS or
+email), audio (a spoken question is turned into text by the phone's own
+speech service, and only the text reaches AskLocker), video, web history, other apps,
 purchase history and payment details (the app takes no payments; payments
 on asklocker.com go to Razorpay), crash logs and diagnostics.
 
@@ -139,10 +141,10 @@ Check before submitting, since each depends on code still changing:
 
 - Usage counts run only in production builds (`src/lib/analytics.ts`, from
   the Supabase address), so the Play build does send them.
-- If the Android app gains voice questions, the phone's own speech service
-  hears them; say whether audio reaches AskLocker (it should not).
-- If notifications go through Expo's push service on their way to Google's
-  Firebase Cloud Messaging, name Expo in the privacy policy's Push services row.
+- Voice questions: the phone's own speech service (Google's) hears them and
+  hands the app text. No audio reaches AskLocker.
+- Notifications go straight from AskLocker's push function to Google's
+  Firebase Cloud Messaging (075), never through Expo's push service.
 
 ## First release
 

@@ -21,6 +21,7 @@ import { Card, CardTitle, Body, PrimaryButton, screenStyles } from '../../compon
 import { color, radius, shadow, space, type } from '../../constants/design';
 import { useVaultTheme } from '../../lib/vault-theme';
 import { sellsInApp } from '../../lib/selling';
+import { emergencyCardsHere } from '../../lib/emergency-here';
 
 function faq(payments: PaymentsStatus | null): { q: string; a: string }[] {
   const forSale = payments?.available ?? PLUS_FOR_SALE;
@@ -95,7 +96,7 @@ function faq(payments: PaymentsStatus | null): { q: string; a: string }[] {
     },
     {
       q: 'Someone in our tree just joined. How do I link them?',
-      a: 'If you\'re an admin, open them in the family tree, tap Link to their AskLocker account and type their Google email. Once they accept, they keep their place, documents and emergency card. If they show up twice, linking makes them one.',
+      a: 'If you\'re an admin, open them in the family tree, tap Link to their AskLocker account and type their Google email. Once they accept, they keep their place and documents. If they show up twice, linking makes them one.',
     },
     {
       q: 'What is an emergency card?',
@@ -219,7 +220,9 @@ export default function HelpScreen() {
   const theme = useVaultTheme();
   const [open, setOpen] = useState<number | null>(null);
   const payments = usePaymentsStatus();
-  const items = useMemo(() => (theme.business ? businessFaq() : faq(payments)), [payments, theme.business]);
+  const items = useMemo(() => (theme.business ? businessFaq() : faq(payments))
+    // Emergency cards are not in the Android app's first release (emergency-here.ts).
+    .filter((x) => emergencyCardsHere || !/emergency card/i.test(x.q)), [payments, theme.business]);
 
   return (
     <SafeAreaView style={screenStyles.safe} edges={['top']}>

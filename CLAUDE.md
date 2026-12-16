@@ -942,6 +942,12 @@ copies, so DEV needs its own secrets and its own `documents` storage bucket.
   `fetch()` of a picked file's uri failed on Android before anything was sent.
 - **Not in the Android app yet**: fingerprint sign-in, share links, Gmail
   import, locked vaults, paying. Each is hidden there, never a dead button.
+- **Emergency cards are left out of the Android app** (16 December 2026,
+  `src/lib/emergency-here.ts`): Google Play treats personal health records
+  as a health app, which it wants from an organisation's developer account,
+  and AskLocker's is a personal one. No menu entry, no card on a person's
+  page, no Help answer, and the screens send anyone Home. The website keeps
+  them. `docs/google-play.md` declares no health features.
 - There is no `ios.bundleIdentifier`; an iOS build needs one.
 
 `/ios` and `/android` are gitignored, so the project uses continuous native
@@ -1688,6 +1694,8 @@ where it does not.
   details. Taking someone out of the tree, or deleting the family, takes the
   card by cascade (a composite key to `family_people`, so a card can never
   name another family's person).
+- **Website only for now**: the Android app leaves them out (see
+  [Android](#android--eas-builds-since-14-november-2026)).
 - **Not sent anywhere.** Ask does not read the cards, so no card reaches the
   AI service; answering "Dadi's blood group" from them would change that and
   needs saying in Settings › Privacy first. `users.emergency_info` (024) is
