@@ -47,10 +47,10 @@ export const POLICY_CHOICES = {
    * Whether the site has /refunds. Off since 12 December 2026, the owner's
    * call: AskLocker takes no payments yet, so it handles no refunds. Off,
    * the page is not written and the footer, the terms, sitemap.xml and
-   * llms.txt leave it out. Turn it on before asking Razorpay for live keys:
-   * their website review asks for a refund policy.
+   * llms.txt leave it out. On again since 16 December 2026, for Razorpay's
+   * website review, which asks for a refund policy.
    */
-  refundsPage: false,
+  refundsPage: true,
   /** A full refund when asked within this many days of a payment. */
   refundDays: 7,
   /** How long support takes to reply, in working days. */
