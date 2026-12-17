@@ -937,7 +937,10 @@ copies, so DEV needs its own secrets and its own `documents` storage bucket.
   Configuration must list `asklocker://**`.
 - **Voice works in the Android app** (6 December 2026): the phone's own
   recogniser (Google's speech service) through `expo-speech-recognition`
-  3.1.3, its Expo SDK 55 release, with the RECORD_AUDIO permission. Picked
+  3.1.3, its Expo SDK 55 release, with the RECORD_AUDIO permission. Never
+  set expo-image-picker's `microphonePermission` to `false`: that plugin
+  then BLOCKS RECORD_AUDIO for the whole app, which is how the first Play
+  build (17 December 2026) shipped with no microphone at all. Picked
   files are read with `expo-file-system` (`picked-file.ts`): React Native's
   `fetch()` of a picked file's uri failed on Android before anything was sent.
 - **Not in the Android app yet**: fingerprint sign-in, share links, Gmail
