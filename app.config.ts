@@ -83,7 +83,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         {
           cameraPermission: "AskLocker uses the camera to scan your documents.",
           photosPermission: "AskLocker opens your photos so you can add a document.",
-          microphonePermission: false,
+          // Not false: false makes this plugin BLOCK RECORD_AUDIO for the
+          // whole app, which took the microphone away from asking by voice
+          // (expo-speech-recognition) in the first Play build, 17 December
+          // 2026. The same words as the speech plugin's.
+          microphonePermission: "AskLocker listens when you tap the microphone, to hear your question.",
         },
       ],
       [
