@@ -15,7 +15,7 @@ payments.
 | Field | Value |
 |---|---|
 | App name | AskLocker |
-| Short description (80 at most; this is 61) | Family documents in one place. Ask about them in plain words. |
+| Short description (80 at most; this is 74) | Family and business documents in one place. Ask about them in plain words. |
 | App icon | `assets/store/icon-512.png` (512 × 512, a full square: Play rounds the corners) |
 | Feature graphic | `assets/store/feature-graphic.png` (1024 × 500) |
 | Category | Productivity |
@@ -31,20 +31,20 @@ landing page's headline and the app's icon: run it again after changing either.
 ### Full description (under 4,000 characters)
 
 ```
-AskLocker keeps your family's documents in one place, and answers questions about them.
+AskLocker keeps your documents in one place, for your family or your business, and answers questions about them.
 
-Add a passport, an insurance policy, a bill or a certificate with your camera, from your gallery, or as a PDF or spreadsheet. Then ask in your own words:
+Add a passport, an insurance policy, an invoice, a licence or a bill with your camera, from your gallery, or as a PDF or spreadsheet. Then ask in your own words:
 • When does Mom's passport expire?
+• When does our shop licence need renewing?
 • What's the sum insured on our health policy?
-• Which bank is my FD with?
 Each answer shows the document it came from, so you can check it. Type your question, or ask it out loud.
 
-Made for families
+For families
 • A family vault that everyone in your family can open, and a personal vault that's yours alone.
 • A family tree, so "my mother's passport" finds the right document.
 • A reminder before a passport, licence or policy runs out.
 
-For small businesses too
+For businesses
 • A business vault for invoices, bills, licences and contracts, shared with your team.
 
 Who can open your documents
