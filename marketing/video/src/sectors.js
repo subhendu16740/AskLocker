@@ -163,7 +163,7 @@ export const PAMPHLET = {
     ['mic', 'Ask by voice, in Hindi and 9 more languages', false],
   ],
   privacy: 'Sent and stored encrypted. In AskLocker, only your team can open them.',
-  plans: 'Free to start · Plans from ₹499 a month + GST',
+  plans: 'Free to start · Plans from ₹499 a month',
   url: 'asklocker.com',
   // Where a business writes for a demo or a question (Cloudflare Email
   // Routing, to the owner's inbox; support@ is for people using the app).

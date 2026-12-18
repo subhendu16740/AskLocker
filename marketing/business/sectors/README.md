@@ -125,7 +125,8 @@ The short asks: "When does the fitness certificate for MH-12-XY-4821 expire?"
   contracts, bills), never patients' medical records, and the set never
   suggests otherwise.
 - **★ means a paid plan**: reminders and the renewals overview. Prices
-  (from ₹499 a month + GST) change without a release: check them against
+  (from ₹499 a month; GST is not mentioned, at the owner's ask) change
+  without a release: check them against
   the app's Plans page.
 - **Business vaults are a pilot**: paid business plans are set up by hand.
 - Every firm, person, case, vehicle and amount on screen is fictional.

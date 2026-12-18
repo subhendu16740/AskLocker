@@ -76,7 +76,8 @@ documents explained in plain words (a GST notice, a contract, a lease) are in
   as them through Gmail's "Send mail as".
 
 - **The plans and prices** are the ones of 27 October 2026 (Family Plus ₹99 a
-  month, business plans from ₹499 + GST). They change without a release:
+  month, business plans from ₹499; no video, poster or pamphlet mentions GST,
+  at the owner's ask, 18 December 2026). They change without a release:
   check them against the app's Plans page first.
 - **Gmail import is still in testing.** Until Google verifies AskLocker's
   Gmail access, only listed test users can connect a mailbox, and the family

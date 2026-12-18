@@ -71,7 +71,7 @@ To answer questions, AskLocker sends passages of your documents to outside AI se
 
 ## Plans
 
-Start free. Move up as you grow. Free, Plus, Pro and Enterprise side by side: the price, people, space and questions of each, and which have expiry reminders, renewals and bills due, and money in and out. Prices are before GST, and paid plans are set up on request.
+Start free. Move up as you grow. Free, Plus, Pro and Enterprise side by side: the price, people, space and questions of each, and which have expiry reminders, renewals and bills due, and money in and out. A year costs about ten months, and paid plans are set up on request.
 
 ## Start your business vault
 

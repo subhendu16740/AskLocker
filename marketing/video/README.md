@@ -390,8 +390,9 @@ were chosen deliberately:
   in `supabase/functions/_shared/plan-text.ts`): people 2, 5, 10 and
   50; space 100 MB a person on Free, then 20 GB, 50 GB and 200 GB; questions
   20 a person a month on Free, and a month shared by the business on a paid
-  plan (1,000, 2,000 and 8,000). The prices are `BUSINESS_PRICE`, before GST,
-  and a year costs about ten months. Paid business plans are given by hand, so
+  plan (1,000, 2,000 and 8,000). The prices are `BUSINESS_PRICE`, and a year
+  costs about ten months; the film says nothing about GST (the owner's ask,
+  18 December 2026). Paid business plans are given by hand, so
   the film says they are set up on request. The limits are rows that change
   without a release: check the table against the app before publishing.
 - **Gmail import's rows are what the app would show.** Each file name, sender
@@ -464,7 +465,7 @@ were chosen deliberately:
   are in the tree without accounts, which the tree allows. **Arora Electric
   has 3 of Pro's 10**, and the CA's invitation holds a place until she answers.
 - **The end cards' prices** are `PLUS_PRICE` (Family Plus, ₹99 a month) and
-  `BUSINESS_PRICE` (from ₹499 a month, plus GST) in
+  `BUSINESS_PRICE` (from ₹499 a month; no GST is mentioned) in
   `supabase/functions/_shared/plan-text.ts`. A business plan is set up by hand
   ("Ask us"), and business vaults are a pilot for a few businesses, so check
   what the app offers before publishing either film.
